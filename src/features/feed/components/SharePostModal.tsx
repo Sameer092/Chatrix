@@ -214,9 +214,9 @@ const styles = StyleSheet.create({
     gap: 10,
     borderRadius: 14,
     paddingHorizontal: 14,
-    height: 46,
+    paddingVertical: 12,
   },
-  searchInput: { flex: 1, fontSize: 15 },
+  searchInput: { flex: 1, fontSize: 15, padding: 0, includeFontPadding: false },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingTop: 14 },
   chip: {
     flexDirection: 'row',

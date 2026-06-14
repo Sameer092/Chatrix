@@ -8,6 +8,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -18,6 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { groupService } from '../../../services/group.service';
+import { friendService } from '../../../services/friend.service';
+import { notificationService } from '../../../services/notification.service';
 import { storageService } from '../../../services/storage.service';
 import { useAuthStore } from '../../../store/authStore';
 import { useThemeStore } from '../../../store/themeStore';
@@ -25,7 +28,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { isUserOnline } from '../../../utils/formatters';
 import type { RootRouteProp, RootNavProp } from '../../../types/navigation.types';
-import type { GroupMember } from '../../../types';
+import type { GroupMember, Profile } from '../../../types';
 
 export default function GroupInfoScreen() {
   const route = useRoute<RootRouteProp<'GroupInfo'>>();
@@ -53,6 +56,19 @@ export default function GroupInfoScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [selectedAdd, setSelectedAdd] = useState<string[]>([]);
+
+  const { data: friends } = useQuery({
+    queryKey: ['friends', currentUser?.id],
+    queryFn: () => friendService.getFriends(currentUser!.id),
+    enabled: !!currentUser?.id && showAdd,
+  });
+
+  const memberIds = new Set((members ?? []).map((m) => m.profile?.id));
+  const addableFriends = ((friends ?? [])
+    .map((f) => f.friend)
+    .filter((p): p is Profile => !!p && !memberIds.has(p.id)));
 
   useEffect(() => {
     if (group) {
@@ -91,8 +107,37 @@ export default function GroupInfoScreen() {
 
   const { mutate: removeMember } = useMutation({
     mutationFn: (memberId: string) => groupService.removeMember(groupId, memberId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['groupMembers', groupId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groupMembers', groupId] });
+      queryClient.invalidateQueries({ queryKey: ['group', groupId] });
+    },
   });
+
+  const { mutate: addMembers, isPending: adding } = useMutation({
+    mutationFn: async () => {
+      if (!currentUser?.id) return;
+      for (const uid of selectedAdd) {
+        await groupService.addMember(groupId, uid);
+        await notificationService.createNotification({
+          userId: uid,
+          actorId: currentUser.id,
+          type: 'group_invite',
+          entityId: groupId,
+          entityType: 'group',
+        });
+      }
+    },
+    onSuccess: () => {
+      setShowAdd(false);
+      setSelectedAdd([]);
+      queryClient.invalidateQueries({ queryKey: ['groupMembers', groupId] });
+      queryClient.invalidateQueries({ queryKey: ['group', groupId] });
+    },
+    onError: () => Alert.alert('Error', 'Could not add members.'),
+  });
+
+  const toggleAdd = (id: string) =>
+    setSelectedAdd((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const pickAvatar = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -240,9 +285,23 @@ export default function GroupInfoScreen() {
         </View>
 
         {/* Members */}
-        <Text style={[styles.sectionLabel, { color: subtextColor }]}>
-          MEMBERS ({members?.length ?? 0})
-        </Text>
+        <View style={styles.membersHeader}>
+          <Text style={[styles.sectionLabel, { color: subtextColor, paddingHorizontal: 0, marginTop: 0 }]}>
+            MEMBERS ({members?.length ?? 0})
+          </Text>
+          {isAdmin && (
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => {
+                setSelectedAdd([]);
+                setShowAdd(true);
+              }}
+            >
+              <Ionicons name="person-add" size={15} color="#6C63FF" />
+              <Text style={styles.addBtnText}>Add</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <View style={[styles.card, { backgroundColor: cardBg }]}>
           {(members ?? []).map(renderMember)}
         </View>
@@ -262,6 +321,50 @@ export default function GroupInfoScreen() {
           />
         </View>
       </ScrollView>
+
+      {/* Add members */}
+      <Modal visible={showAdd} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowAdd(false)}>
+        <View style={[styles.container, { backgroundColor: bgColor }]}>
+          <View style={[styles.header, { paddingTop: 16, backgroundColor: cardBg, borderBottomColor: borderColor }]}>
+            <TouchableOpacity onPress={() => setShowAdd(false)}>
+              <Text style={{ color: subtextColor, fontSize: 16 }}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={[styles.headerTitle, { color: textColor }]}>Add Members</Text>
+            <TouchableOpacity onPress={() => addMembers()} disabled={adding || selectedAdd.length === 0}>
+              <Text style={{ color: '#6C63FF', fontSize: 16, fontWeight: '700', opacity: adding || selectedAdd.length === 0 ? 0.4 : 1 }}>
+                {adding ? 'Adding…' : `Add${selectedAdd.length ? ` (${selectedAdd.length})` : ''}`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView>
+            {addableFriends.length === 0 ? (
+              <Text style={[styles.emptyAdd, { color: subtextColor }]}>
+                All your friends are already in this group. Add more friends from their profiles first.
+              </Text>
+            ) : (
+              addableFriends.map((p) => {
+                const checked = selectedAdd.includes(p.id);
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    style={[styles.memberRow, { borderBottomColor: borderColor, paddingHorizontal: 20 }]}
+                    onPress={() => toggleAdd(p.id)}
+                  >
+                    <Avatar uri={p.avatar_url} name={p.name} size={44} isOnline={isUserOnline(p.is_online, p.last_seen)} />
+                    <View style={styles.memberInfo}>
+                      <Text style={[styles.memberName, { color: textColor }]}>{p.name}</Text>
+                      <Text style={[styles.memberUsername, { color: subtextColor }]}>@{p.username}</Text>
+                    </View>
+                    <View style={[styles.checkbox, { borderColor: checked ? '#6C63FF' : subtextColor }, checked && styles.checkboxOn]}>
+                      {checked && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -344,4 +447,24 @@ const styles = StyleSheet.create({
     borderColor: '#6C63FF',
   },
   adminText: { color: '#6C63FF', fontSize: 11, fontWeight: '700' },
+  membersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  addBtnText: { color: '#6C63FF', fontSize: 14, fontWeight: '700' },
+  emptyAdd: { fontSize: 14, textAlign: 'center', padding: 32, lineHeight: 20 },
+  checkbox: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: '#6C63FF' },
 });

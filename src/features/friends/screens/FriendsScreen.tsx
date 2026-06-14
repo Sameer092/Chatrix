@@ -57,6 +57,7 @@ export default function FriendsScreen() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['friends', userId] });
       queryClient.invalidateQueries({ queryKey: ['friendRequests', userId] });
+      queryClient.invalidateQueries({ queryKey: ['friendCount'] });
     },
   });
 
@@ -67,7 +68,10 @@ export default function FriendsScreen() {
 
   const { mutate: unfriend } = useMutation({
     mutationFn: (friendId: string) => friendService.unfriend(userId!, friendId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['friends', userId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['friends', userId] });
+      queryClient.invalidateQueries({ queryKey: ['friendCount'] });
+    },
   });
 
   const bgColor = isDark ? '#0F0F23' : '#F8F9FA';

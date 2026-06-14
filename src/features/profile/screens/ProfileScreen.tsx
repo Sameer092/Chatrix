@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { postService } from '../../../services/post.service';
 import { friendService } from '../../../services/friend.service';
+import { useRefetchOnFocus } from '../../../hooks/useRefetchOnFocus';
 import { useAuthStore } from '../../../store/authStore';
 import { useThemeStore } from '../../../store/themeStore';
 import { authService } from '../../../services/auth.service';
@@ -41,10 +42,16 @@ export default function ProfileScreen() {
     enabled: !!profile?.id,
   });
 
-  const { data: friendCount } = useQuery({
+  const { data: friendCount, refetch: refetchFriendCount } = useQuery({
     queryKey: ['friendCount', profile?.id],
     queryFn: () => friendService.getFriendCount(profile!.id),
     enabled: !!profile?.id,
+  });
+
+  // Refresh posts + friend count whenever the Profile tab is focused.
+  useRefetchOnFocus(() => {
+    refetch();
+    refetchFriendCount();
   });
 
   const handleSignOut = async () => {

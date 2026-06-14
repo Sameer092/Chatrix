@@ -21,6 +21,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Avatar } from '../../../components/ui/Avatar';
 import { formatDistanceToNow } from '../../../utils/formatters';
+import { useRefetchOnFocus } from '../../../hooks/useRefetchOnFocus';
 import type { RootNavProp } from '../../../types/navigation.types';
 import type { Group } from '../../../types';
 
@@ -35,6 +36,8 @@ export default function GroupsScreen() {
     queryFn: () => groupService.getUserGroups(userId!),
     enabled: !!userId,
   });
+
+  useRefetchOnFocus(refetch);
 
   const bgColor = isDark ? '#0F0F23' : '#F8F9FA';
   const textColor = isDark ? '#FFFFFF' : '#1E293B';

@@ -44,12 +44,12 @@ export const postService = {
     return data ?? [];
   },
 
-  async getPost(postId: string): Promise<Post> {
+  async getPost(postId: string): Promise<Post | null> {
     const { data, error } = await supabase
       .from('posts')
       .select(`*, author:profiles!posts_user_id_fkey(id, username, name, avatar_url, is_online, last_seen)`)
       .eq('id', postId)
-      .single();
+      .maybeSingle();
     if (error) throw error;
     return data;
   },
@@ -116,10 +116,15 @@ export const postService = {
     return data ?? [];
   },
 
-  async addComment(postId: string, userId: string, content: string): Promise<Comment> {
+  async addComment(
+    postId: string,
+    userId: string,
+    content: string,
+    parentId?: string | null
+  ): Promise<Comment> {
     const { data, error } = await supabase
       .from('comments')
-      .insert({ post_id: postId, user_id: userId, content })
+      .insert({ post_id: postId, user_id: userId, content, parent_id: parentId ?? null })
       .select(`*, author:profiles!comments_user_id_fkey(id, username, name, avatar_url)`)
       .single();
     if (error) throw error;

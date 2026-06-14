@@ -20,6 +20,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { formatDistanceToNow } from '../../../utils/formatters';
+import { useRefetchOnFocus } from '../../../hooks/useRefetchOnFocus';
 import type { Notification } from '../../../types';
 import type { RootNavProp } from '../../../types/navigation.types';
 
@@ -66,6 +67,8 @@ export default function NotificationsScreen() {
     queryFn: () => notificationService.getNotifications(userId!),
     enabled: !!userId,
   });
+
+  useRefetchOnFocus(refetch);
 
   const markOneRead = (id: string) => {
     // Optimistically flip the cached list so the unread dot clears instantly

@@ -133,8 +133,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               {images.map((uri, idx) => (
                 <View key={idx} style={styles.imagePreviewContainer}>
                   <Image source={{ uri }} style={styles.imagePreview} contentFit="cover" />
-                  <TouchableOpacity style={styles.removeImage} onPress={() => removeImage(idx)}>
-                    <Ionicons name="close-circle" size={22} color="#EF4444" />
+                  <TouchableOpacity
+                    style={styles.removeImage}
+                    onPress={() => removeImage(idx)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons name="close" size={16} color="#FFFFFF" />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -185,7 +189,17 @@ const styles = StyleSheet.create({
   imagesRow: { marginTop: 16 },
   imagePreviewContainer: { marginRight: 12, position: 'relative' },
   imagePreview: { width: 120, height: 120, borderRadius: 12 },
-  removeImage: { position: 'absolute', top: -8, right: -8 },
+  removeImage: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   mediaRow: {
     flexDirection: 'row',
     alignItems: 'center',

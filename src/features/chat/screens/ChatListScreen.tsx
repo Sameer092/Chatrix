@@ -18,6 +18,7 @@ import { useThemeStore } from '../../../store/themeStore';
 import { ConversationItem } from '../components/ConversationItem';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { useRefetchOnFocus } from '../../../hooks/useRefetchOnFocus';
 import type { RootNavProp } from '../../../types/navigation.types';
 import type { Conversation } from '../../../types';
 
@@ -33,6 +34,8 @@ export default function ChatListScreen() {
     enabled: !!userId,
     refetchInterval: 30000,
   });
+
+  useRefetchOnFocus(refetch);
 
   const handleConversationPress = (conv: Conversation) => {
     if (!conv.other_member) return;

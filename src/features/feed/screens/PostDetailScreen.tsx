@@ -158,10 +158,12 @@ export default function PostDetailScreen() {
   const { postId } = route.params;
   const queryClient = useQueryClient();
 
-  const { data: post } = useQuery({
+  const { data: post, isLoading: loadingPost, isFetched: postFetched } = useQuery({
     queryKey: ['post', postId],
     queryFn: () => postService.getPost(postId),
   });
+
+  const postUnavailable = postFetched && !post;
 
   const { data: comments, isLoading: loadingComments } = useQuery({
     queryKey: ['comments', postId],
@@ -221,9 +223,9 @@ export default function PostDetailScreen() {
   });
 
   const { mutate: addComment, isPending: posting } = useMutation({
-    mutationFn: async (content: string) => {
+    mutationFn: async ({ content, parentId }: { content: string; parentId?: string | null }) => {
       if (!currentUser?.id) throw new Error('Not authenticated');
-      const comment = await postService.addComment(postId, currentUser.id, content);
+      const comment = await postService.addComment(postId, currentUser.id, content, parentId);
       if (post?.user_id && post.user_id !== currentUser.id) {
         await notificationService.createNotification({
           userId: post.user_id,
@@ -254,6 +256,7 @@ export default function PostDetailScreen() {
   const [showShare, setShowShare] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState('');
+  const [replyTarget, setReplyTarget] = useState<{ parentId: string; name: string } | null>(null);
 
   const { mutate: deletePost } = useMutation({
     mutationFn: () => postService.deletePost(postId),
@@ -365,41 +368,92 @@ export default function PostDetailScreen() {
     </View>
   ), [post, liked, currentUser?.id, cardBg, textColor, subtextColor, borderColor, navigation, toggleLike]);
 
-  const renderComment = ({ item }: { item: Comment }) => (
-    <View style={[styles.commentRow, { backgroundColor: cardBg }]}>
-      <Avatar
-        uri={item.author?.avatar_url}
-        name={item.author?.name ?? ''}
-        size={36}
-        onPress={() =>
-          item.author?.id && item.author.id !== currentUser?.id
-            ? navigation.navigate('UserProfile', { userId: item.author.id })
-            : undefined
-        }
-      />
-      <View style={styles.commentBody}>
-        <View style={styles.commentTop}>
-          <Text style={[styles.commentAuthor, { color: textColor }]}>{item.author?.name}</Text>
-          <Text style={[styles.commentTime, { color: subtextColor }]}>
-            {formatDistanceToNow(item.created_at)}
+  // Build a threaded order: each top-level comment followed by its replies.
+  const threaded: { comment: Comment; isReply: boolean }[] = (() => {
+    const list = comments ?? [];
+    const tops = list.filter((c) => !c.parent_id);
+    const repliesByParent = new Map<string, Comment[]>();
+    for (const c of list) {
+      if (c.parent_id) {
+        const arr = repliesByParent.get(c.parent_id) ?? [];
+        arr.push(c);
+        repliesByParent.set(c.parent_id, arr);
+      }
+    }
+    const out: { comment: Comment; isReply: boolean }[] = [];
+    for (const top of tops) {
+      out.push({ comment: top, isReply: false });
+      for (const r of repliesByParent.get(top.id) ?? []) out.push({ comment: r, isReply: true });
+    }
+    return out;
+  })();
+
+  const renderComment = ({ item }: { item: { comment: Comment; isReply: boolean } }) => {
+    const c = item.comment;
+    return (
+      <View style={[styles.commentRow, { backgroundColor: cardBg }, item.isReply && styles.commentReply]}>
+        <Avatar
+          uri={c.author?.avatar_url}
+          name={c.author?.name ?? ''}
+          size={item.isReply ? 30 : 36}
+          onPress={() =>
+            c.author?.id && c.author.id !== currentUser?.id
+              ? navigation.navigate('UserProfile', { userId: c.author.id })
+              : undefined
+          }
+        />
+        <View style={styles.commentBody}>
+          <View style={styles.commentTop}>
+            <Text style={[styles.commentAuthor, { color: textColor }]}>{c.author?.name}</Text>
+            <Text style={[styles.commentTime, { color: subtextColor }]}>
+              {formatDistanceToNow(c.created_at)}
+            </Text>
+          </View>
+          <Text style={[styles.commentContent, { color: textColor }]}>{c.content}</Text>
+          <TouchableOpacity
+            onPress={() =>
+              setReplyTarget({ parentId: c.parent_id ?? c.id, name: c.author?.name ?? 'user' })
+            }
+          >
+            <Text style={styles.replyAction}>Reply</Text>
+          </TouchableOpacity>
+        </View>
+        {c.user_id === currentUser?.id && (
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert('Delete comment', 'Remove this comment?', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: () => removeComment(c.id) },
+              ])
+            }
+          >
+            <Ionicons name="trash-outline" size={16} color={subtextColor} />
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
+
+  if (postUnavailable) {
+    return (
+      <View style={[styles.container, { backgroundColor: bgColor }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: cardBg, borderBottomColor: borderColor }]}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="chevron-back" size={26} color={textColor} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Post</Text>
+          <View style={{ width: 26 }} />
+        </View>
+        <View style={styles.unavailable}>
+          <Ionicons name="alert-circle-outline" size={56} color={subtextColor} />
+          <Text style={[styles.unavailableTitle, { color: textColor }]}>Post unavailable</Text>
+          <Text style={[styles.unavailableText, { color: subtextColor }]}>
+            This post may have been deleted by its author.
           </Text>
         </View>
-        <Text style={[styles.commentContent, { color: textColor }]}>{item.content}</Text>
       </View>
-      {item.user_id === currentUser?.id && (
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert('Delete comment', 'Remove this comment?', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Delete', style: 'destructive', onPress: () => removeComment(item.id) },
-            ])
-          }
-        >
-          <Ionicons name="trash-outline" size={16} color={subtextColor} />
-        </TouchableOpacity>
-      )}
-    </View>
-  );
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -417,8 +471,8 @@ export default function PostDetailScreen() {
       </View>
 
       <FlatList
-        data={comments ?? []}
-        keyExtractor={(item) => item.id}
+        data={threaded}
+        keyExtractor={(item) => item.comment.id}
         renderItem={renderComment}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={
@@ -434,8 +488,23 @@ export default function PostDetailScreen() {
         showsVerticalScrollIndicator={false}
       />
 
+      {replyTarget && (
+        <View style={[styles.replyBanner, { backgroundColor: cardBg, borderTopColor: borderColor }]}>
+          <View style={styles.replyBannerAccent} />
+          <Text style={[styles.replyBannerText, { color: subtextColor }]} numberOfLines={1}>
+            Replying to <Text style={{ color: '#6C63FF', fontWeight: '700' }}>{replyTarget.name}</Text>
+          </Text>
+          <TouchableOpacity onPress={() => setReplyTarget(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close" size={18} color={subtextColor} />
+          </TouchableOpacity>
+        </View>
+      )}
+
       <CommentComposer
-        onSend={addComment}
+        onSend={(text) => {
+          addComment({ content: text, parentId: replyTarget?.parentId });
+          setReplyTarget(null);
+        }}
         posting={posting}
         isDark={isDark}
         bottomInset={insets.bottom}
@@ -510,12 +579,27 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
+  commentReply: { paddingLeft: 44 },
   commentBody: { flex: 1 },
   commentTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   commentAuthor: { fontSize: 14, fontWeight: '700' },
   commentTime: { fontSize: 11 },
   commentContent: { fontSize: 14, lineHeight: 20, marginTop: 3 },
+  replyAction: { color: '#6C63FF', fontSize: 12, fontWeight: '600', marginTop: 6 },
   noComments: { textAlign: 'center', fontSize: 14, marginTop: 24 },
+  unavailable: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 10 },
+  unavailableTitle: { fontSize: 18, fontWeight: '700', marginTop: 4 },
+  unavailableText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  replyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 0.5,
+  },
+  replyBannerAccent: { width: 3, height: 28, backgroundColor: '#6C63FF', borderRadius: 2 },
+  replyBannerText: { flex: 1, fontSize: 13 },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

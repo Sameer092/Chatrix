@@ -19,6 +19,7 @@ import { PostCard } from '../components/PostCard';
 import { CreatePostModal } from '../components/CreatePostModal';
 import { PostSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { useRefetchOnFocus } from '../../../hooks/useRefetchOnFocus';
 import type { Post } from '../../../types';
 
 export default function FeedScreen() {
@@ -45,6 +46,8 @@ export default function FeedScreen() {
   });
 
   const posts = data?.pages.flat() ?? [];
+
+  useRefetchOnFocus(refetch);
 
   const { mutate: toggleLike } = useMutation({
     mutationFn: async ({ postId, isLiked }: { postId: string; isLiked: boolean }) => {
