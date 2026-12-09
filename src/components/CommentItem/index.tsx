@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
 import { Avatar } from '@components/common';
 
@@ -30,6 +30,7 @@ function CommentItem({ comment, isReply, onReply, onDelete, user }) {
 
   return (
     <View style={[styles.row, isReply && styles.reply]}>
+      {isReply ? <View style={styles.threadLine} /> : null}
       <Avatar
         uri={author.avatar_url}
         name={author.name || ''}
@@ -37,22 +38,27 @@ function CommentItem({ comment, isReply, onReply, onDelete, user }) {
         onPress={openProfile}
       />
       <View style={styles.body}>
-        <View style={styles.top}>
-          <Text style={styles.author}>{author.name}</Text>
-          <Text style={styles.time}>{timeAgo(comment.created_at)}</Text>
+        <View style={styles.bubble}>
+          <View style={styles.top}>
+            <Text style={styles.author} numberOfLines={1}>{author.name}</Text>
+            {isOwn ? (
+              <TouchableOpacity onPress={confirmDelete} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="trash-outline" size={wp(4) } color={colors.txtTertiary} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <Text style={styles.content}>{comment.content}</Text>
         </View>
-        <Text style={styles.content}>{comment.content}</Text>
-        <TouchableOpacity
-          onPress={() => onReply && onReply(comment.parent_id || comment.id, author.name || 'user')}
-        >
-          <Text style={styles.replyAction}>Reply</Text>
-        </TouchableOpacity>
+        <View style={styles.footer}>
+          <Text style={styles.time}>{timeAgo(comment.created_at)}</Text>
+          <TouchableOpacity
+            onPress={() => onReply && onReply(comment.parent_id || comment.id, author.name || 'user')}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          >
+            <Text style={styles.replyAction}>Reply</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-      {isOwn ? (
-        <TouchableOpacity onPress={confirmDelete} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Icon name="trash-outline" size={wp(4.2)} color={colors.txtSecondary} />
-        </TouchableOpacity>
-      ) : null}
     </View>
   );
 }
@@ -64,30 +70,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingHorizontal: wp(4),
-    paddingVertical: hp(1.4),
-    backgroundColor: colors.card,
-    gap: wp(3)
+    paddingVertical: hp(0.9),
+    gap: wp(2.5)
   },
   reply: {
-    paddingLeft: wp(12)
+    paddingLeft: wp(11)
+  },
+  threadLine: {
+    position: 'absolute',
+    left: wp(7.5),
+    top: 0,
+    bottom: hp(2),
+    width: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border
   },
   body: {
     flex: 1
   },
+  bubble: {
+    backgroundColor: colors.surface,
+    borderRadius: wp(3.5),
+    borderTopLeftRadius: wp(1.2),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1)
+  },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: wp(2)
   },
   author: {
+    flex: 1,
     fontWeight: Bold,
     fontSize: wp(3.5),
     color: colors.txtDark
-  },
-  time: {
-    fontWeight: Regular,
-    fontSize: wp(2.9),
-    color: colors.txtSecondary
   },
   content: {
     fontWeight: Regular,
@@ -96,10 +113,21 @@ const styles = StyleSheet.create({
     color: colors.txtDark,
     marginTop: 3
   },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(4),
+    paddingHorizontal: wp(1.5),
+    marginTop: hp(0.6)
+  },
+  time: {
+    fontWeight: Regular,
+    fontSize: wp(2.9),
+    color: colors.txtTertiary
+  },
   replyAction: {
     fontWeight: SemiBold,
     fontSize: wp(3.1),
-    color: colors.primary,
-    marginTop: hp(0.8)
+    color: colors.primary
   }
 });

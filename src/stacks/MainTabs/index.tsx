@@ -34,8 +34,9 @@ function MainTabs({ unreadCount }) {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.txtTertiary,
         tabBarStyle: {
-          height: hp(7) + insets.bottom,
+          height: hp(8) + insets.bottom,
           paddingBottom: insets.bottom,
+          paddingTop: hp(1),
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: StyleSheet.hairlineWidth,
@@ -43,8 +44,8 @@ function MainTabs({ unreadCount }) {
         tabBarIcon: ({ focused, color }) => {
           const pair = ICONS[route.name] || ['ellipse', 'ellipse-outline'];
           return (
-            <View>
-              <Icon name={focused ? pair[0] : pair[1]} size={wp(6)} color={color} />
+            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+              <Icon name={focused ? pair[0] : pair[1]} size={wp(5.8)} color={color} />
               {route.name === 'Alerts' && unreadCount > 0 ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
@@ -71,6 +72,16 @@ const connectState = (state) => ({
 export default connect(connectState)(MainTabs);
 
 const styles = StyleSheet.create({
+  iconWrap: {
+    width: wp(13),
+    height: hp(4),
+    borderRadius: wp(6),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapActive: {
+    backgroundColor: colors.primarySoft,
+  },
   badge: {
     position: 'absolute',
     top: -wp(1.5),

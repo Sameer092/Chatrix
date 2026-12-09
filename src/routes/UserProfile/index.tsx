@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Bold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
 import { Avatar, Button } from '@components/common';
 import * as UserActions from '@store/Users/actions';
@@ -15,8 +15,8 @@ import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
 import * as ChatActions from '@store/Chat/actions';
 
-const GAP = 2;
-const IMAGE_SIZE = (wp(100) - GAP * 2) / 3;
+const GAP = wp(1);
+const IMAGE_SIZE = (wp(100) - wp(8) - GAP * 2) / 3;
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, {
@@ -131,23 +131,24 @@ function UserProfile({
           {profile && profile.cover_url ? (
             <Image source={{ uri: profile.cover_url }} style={styles.cover} contentFit="cover" />
           ) : (
-            <LinearGradient colors={[colors.surface, colors.input]} style={styles.cover} />
+            <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover} />
           )}
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <LinearGradient colors={['transparent', colors.background]} style={styles.coverFade} pointerEvents="none" />
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.85}>
             <Icon name="chevron-back" size={wp(6)} color={colors.white} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.profileSection}>
           <View style={styles.avatarRow}>
-            <View style={styles.avatarWrapper}>
+            <View style={styles.avatarRing}>
               <Avatar
                 uri={profile && profile.avatar_url}
                 name={profile && profile.name}
-                size={wp(21)}
+                size={wp(24)}
                 online={profile ? isUserOnline(profile.is_online, profile.last_seen) : undefined}
-                borderColor={colors.primary}
-                borderWidth={3}
+                borderColor={colors.background}
+                borderWidth={4}
               />
             </View>
           </View>
@@ -156,47 +157,50 @@ function UserProfile({
           <Text style={styles.username}>@{profile && profile.username}</Text>
           {profile && profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{posts.length}</Text>
+              <Text style={styles.statLabel}>Posts</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{friendCount}</Text>
+              <Text style={styles.statLabel}>Friends</Text>
+            </View>
+          </View>
+
           <View style={styles.actions}>
             <View style={styles.actionItem}>{renderFriendButton()}</View>
             <View style={styles.actionItem}>
               <Button label="Message" variant="secondary" onPress={onMessage} loading={chatBusy} buttonStyle={styles.fullBtn} />
             </View>
           </View>
-
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{posts.length}</Text>
-              <Text style={styles.statLabel}>Posts</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{friendCount}</Text>
-              <Text style={styles.statLabel}>Friends</Text>
-            </View>
-          </View>
         </View>
 
-        <View style={styles.grid}>
-          {posts.map((post) => (
-            <TouchableOpacity
-              key={post.id}
-              style={styles.gridItem}
-              onPress={() => navigation.navigate('PostDetail', { postId: post.id })}
-            >
-              {post.image_urls && post.image_urls.length > 0 ? (
-                <Image source={{ uri: post.image_urls[0] }} style={styles.gridImage} contentFit="cover" cachePolicy="memory-disk" />
-              ) : (
-                <View style={[styles.gridImage, styles.textPost]}>
-                  <Text style={styles.textPostContent} numberOfLines={5}>{post.content}</Text>
-                </View>
-              )}
-              {post.image_urls && post.image_urls.length > 1 ? (
-                <View style={styles.multiBadge}>
-                  <Icon name="copy" size={wp(3.5)} color={colors.white} />
-                </View>
-              ) : null}
-            </TouchableOpacity>
-          ))}
+        <View style={styles.gridContainer}>
+          <Text style={styles.sectionLabel}>POSTS</Text>
+          <View style={styles.grid}>
+            {posts.map((post) => (
+              <TouchableOpacity
+                key={post.id}
+                style={styles.gridItem}
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('PostDetail', { postId: post.id })}
+              >
+                {post.image_urls && post.image_urls.length > 0 ? (
+                  <Image source={{ uri: post.image_urls[0] }} style={styles.gridImage} contentFit="cover" cachePolicy="memory-disk" />
+                ) : (
+                  <View style={[styles.gridImage, styles.textPost]}>
+                    <Text style={styles.textPostContent} numberOfLines={5}>{post.content}</Text>
+                  </View>
+                )}
+                {post.image_urls && post.image_urls.length > 1 ? (
+                  <View style={styles.multiBadge}>
+                    <Icon name="copy" size={wp(3.2)} color={colors.white} />
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -211,133 +215,155 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   coverContainer: {
-    height: hp(24),
+    height: hp(26),
     position: 'relative'
   },
   cover: {
     width: '100%',
     height: '100%'
   },
+  coverFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: hp(10)
+  },
   backBtn: {
     position: 'absolute',
     top: hp(1.5),
     left: wp(4),
-    backgroundColor: colors.overlay,
-    width: wp(9.5),
-    height: wp(9.5),
-    borderRadius: wp(4.75),
+    backgroundColor: 'rgba(11,15,20,0.45)',
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(5),
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)'
   },
   profileSection: {
-    marginTop: -hp(3),
-    borderTopLeftRadius: wp(6),
-    borderTopRightRadius: wp(6),
-    backgroundColor: colors.surface,
-    paddingHorizontal: wp(5),
-    paddingBottom: hp(0.5)
+    marginTop: -hp(7),
+    paddingHorizontal: wp(5)
   },
   avatarRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginTop: -hp(5.5)
+    alignItems: 'flex-end'
   },
-  avatarWrapper: {
+  avatarRing: {
     padding: 3,
-    backgroundColor: colors.background,
-    borderRadius: wp(12)
+    borderRadius: wp(15),
+    backgroundColor: colors.primary
   },
   name: {
     fontWeight: Bold,
-    fontSize: wp(5.6),
+    fontSize: wp(6),
     color: colors.txtDark,
-    marginTop: hp(1.5)
+    marginTop: hp(1.8)
   },
   username: {
-    fontWeight: Regular,
-    fontSize: wp(3.5),
-    color: colors.txtSecondary,
-    marginTop: 2,
-    marginBottom: hp(1)
+    fontWeight: Medium,
+    fontSize: wp(3.6),
+    color: colors.primary,
+    marginTop: 2
   },
   bio: {
     fontWeight: Regular,
-    fontSize: wp(3.6),
-    color: colors.txtDark,
-    lineHeight: hp(2.6),
-    marginBottom: hp(1.5)
+    fontSize: wp(3.7),
+    color: colors.txtSecondary,
+    lineHeight: hp(2.7),
+    marginTop: hp(1.4)
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: wp(3),
+    marginTop: hp(2.2)
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: wp(4),
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: hp(1.8),
+    alignItems: 'center'
+  },
+  statValue: {
+    fontWeight: Bold,
+    fontSize: wp(5.6),
+    color: colors.txtDark
+  },
+  statLabel: {
+    fontWeight: Medium,
+    fontSize: wp(3.1),
+    color: colors.txtSecondary,
+    marginTop: 3
   },
   actions: {
     flexDirection: 'row',
     gap: wp(3),
-    marginTop: hp(1.5)
+    marginTop: hp(2)
   },
   actionItem: {
     flex: 1
   },
   fullBtn: {
     width: '100%',
-    height: hp(5.5),
+    height: hp(5.8),
     borderRadius: wp(6)
   },
-  statsRow: {
-    flexDirection: 'row',
-    paddingVertical: hp(2),
-    marginTop: hp(2),
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border
+  gridContainer: {
+    marginTop: hp(3),
+    paddingHorizontal: wp(4)
   },
-  stat: {
-    flex: 1,
-    alignItems: 'center'
-  },
-  statValue: {
+  sectionLabel: {
     fontWeight: Bold,
-    fontSize: wp(5.5),
-    color: colors.txtDark
-  },
-  statLabel: {
-    fontWeight: Regular,
     fontSize: wp(3),
-    color: colors.txtSecondary,
-    marginTop: 2
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: colors.border,
-    marginVertical: hp(0.5)
+    letterSpacing: 1.5,
+    color: colors.txtTertiary,
+    marginBottom: hp(1.5),
+    marginLeft: wp(1)
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: GAP,
-    marginTop: GAP
+    gap: GAP
   },
   gridItem: {
     width: IMAGE_SIZE,
     height: IMAGE_SIZE,
+    borderRadius: wp(3),
+    overflow: 'hidden',
     position: 'relative'
   },
   gridImage: {
-    width: IMAGE_SIZE,
-    height: IMAGE_SIZE
+    width: '100%',
+    height: '100%'
   },
   textPost: {
-    backgroundColor: colors.input,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     padding: wp(2)
   },
   textPostContent: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3),
-    color: colors.txtDark,
+    color: colors.txtSecondary,
     textAlign: 'center',
     lineHeight: hp(2)
   },
   multiBadge: {
     position: 'absolute',
-    top: wp(1.5),
-    right: wp(1.5)
+    top: wp(2),
+    right: wp(2),
+    width: wp(6),
+    height: wp(6),
+    borderRadius: wp(3),
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center'
   }
 });

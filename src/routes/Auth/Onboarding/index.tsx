@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular, Medium } from '@fonts';
+import { Bold, Regular, Medium, SemiBold, ExtraBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 
 const { width } = Dimensions.get('window');
@@ -48,6 +48,7 @@ function Onboarding({ navigation }) {
 
   return (
     <LinearGradient colors={[colors.background, colors.surface]} style={styles.container}>
+      <View style={styles.glow} />
       <SafeAreaView style={styles.flex}>
         <TouchableOpacity style={styles.skip} onPress={() => navigation.navigate('Login')}>
           <Text style={styles.skipText}>Skip</Text>
@@ -64,8 +65,15 @@ function Onboarding({ navigation }) {
           viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
           renderItem={({ item }) => (
             <View style={[styles.slide, { width }]}>
-              <View style={styles.iconWrap}>
-                <Icon name={item.icon} size={wp(18)} color={colors.white} />
+              <View style={styles.iconGlow}>
+                <LinearGradient
+                  colors={[colors.gradientStart, colors.gradientEnd]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.iconWrap}
+                >
+                  <Icon name={item.icon} size={wp(18)} color={colors.white} />
+                </LinearGradient>
               </View>
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.subtitle}>{item.subtitle}</Text>
@@ -82,17 +90,24 @@ function Onboarding({ navigation }) {
                   styles.dot,
                   {
                     backgroundColor: idx === index ? colors.primary : colors.border,
-                    width: idx === index ? wp(6) : wp(2),
+                    width: idx === index ? wp(7) : wp(2.2),
                   },
                 ]}
               />
             ))}
           </View>
-          <TouchableOpacity style={styles.nextBtn} onPress={handleNext}>
-            <Text style={styles.nextText}>
-              {index === slides.length - 1 ? 'Get Started' : 'Next'}
-            </Text>
-            <Icon name="arrow-forward" size={wp(5)} color={colors.white} />
+          <TouchableOpacity activeOpacity={0.9} style={styles.nextShadow} onPress={handleNext}>
+            <LinearGradient
+              colors={[colors.gradientStart, colors.gradientEnd]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.nextBtn}
+            >
+              <Text style={styles.nextText}>
+                {index === slides.length - 1 ? 'Get Started' : 'Next'}
+              </Text>
+              <Icon name="arrow-forward" size={wp(5)} color={colors.white} />
+            </LinearGradient>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -106,17 +121,33 @@ const styles = StyleSheet.create({
   container: {
     flex: 1
   },
+  glow: {
+    position: 'absolute',
+    top: -hp(10),
+    alignSelf: 'center',
+    width: wp(90),
+    height: wp(90),
+    borderRadius: wp(45),
+    backgroundColor: colors.primary,
+    opacity: 0.1
+  },
   flex: {
     flex: 1
   },
   skip: {
     alignSelf: 'flex-end',
-    paddingHorizontal: wp(6),
-    paddingVertical: hp(1)
+    marginHorizontal: wp(6),
+    marginTop: hp(1),
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5),
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
   },
   skipText: {
-    fontWeight: Medium,
-    fontSize: wp(3.8),
+    fontWeight: SemiBold,
+    fontSize: wp(3.6),
     color: colors.txtSecondary
   },
   slide: {
@@ -124,20 +155,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: wp(10)
   },
+  iconGlow: {
+    borderRadius: wp(22),
+    marginBottom: hp(6),
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.55,
+    shadowRadius: wp(10),
+    elevation: 18
+  },
   iconWrap: {
-    width: wp(40),
-    height: wp(40),
-    borderRadius: wp(20),
-    backgroundColor: colors.primary,
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(22),
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: hp(6)
+    justifyContent: 'center'
   },
   title: {
-    fontWeight: Bold,
+    fontWeight: ExtraBold,
     fontSize: wp(8),
     color: colors.txtDark,
     textAlign: 'center',
+    letterSpacing: 0.3,
     marginBottom: hp(2)
   },
   subtitle: {
@@ -145,35 +184,43 @@ const styles = StyleSheet.create({
     fontSize: wp(4),
     color: colors.txtSecondary,
     textAlign: 'center',
-    lineHeight: hp(3.2)
+    lineHeight: hp(3.4)
   },
   footer: {
     paddingHorizontal: wp(6),
-    paddingBottom: hp(3)
+    paddingBottom: hp(4)
   },
   dots: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: hp(3)
+    marginBottom: hp(4)
   },
   dot: {
-    height: wp(2),
-    borderRadius: wp(1),
+    height: wp(2.2),
+    borderRadius: wp(1.1),
     marginHorizontal: wp(1)
   },
+  nextShadow: {
+    borderRadius: wp(4.5),
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: hp(1) },
+    shadowOpacity: 0.4,
+    shadowRadius: wp(5),
+    elevation: 10
+  },
   nextBtn: {
-    height: hp(6.5),
-    borderRadius: wp(3.5),
-    backgroundColor: colors.primary,
+    height: hp(7),
+    borderRadius: wp(4.5),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center'
   },
   nextText: {
     fontWeight: Bold,
-    fontSize: wp(4.2),
+    fontSize: wp(4.4),
     color: colors.white,
-    marginRight: wp(2)
+    marginRight: wp(2),
+    letterSpacing: 0.3
   }
 });

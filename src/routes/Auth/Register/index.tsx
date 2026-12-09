@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { connect } from 'react-redux';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import { showMessage } from 'react-native-flash-message';
+import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Bold, Regular, Medium, SemiBold, ExtraBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { Button, TextField } from '@components/common';
 import { checkUsername } from '@store/Auth/api';
@@ -63,10 +65,27 @@ function Register({ navigation, signUp, loadCurrentUser, showHUD, hideHUD }) {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <View style={styles.glow} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Text style={styles.brand}>Create Account</Text>
-          <Text style={styles.subtitle}>Join Chatrix and start connecting</Text>
+          <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
+            <Icon name="chevron-back" size={wp(6)} color={colors.txtDark} />
+          </TouchableOpacity>
+
+          <View style={styles.hero}>
+            <View style={styles.logoGlow}>
+              <LinearGradient
+                colors={[colors.gradientStart, colors.gradientEnd]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.logo}
+              >
+                <Icon name="person-add" size={wp(8)} color={colors.white} />
+              </LinearGradient>
+            </View>
+            <Text style={styles.brand}>Create Account</Text>
+            <Text style={styles.subtitle}>Join Chatrix and start connecting</Text>
+          </View>
 
           <Formik
             initialValues={{ name: '', username: '', email: '', password: '', confirmPassword: '' }}
@@ -74,7 +93,7 @@ function Register({ navigation, signUp, loadCurrentUser, showHUD, hideHUD }) {
             onSubmit={submit}
           >
             {({ handleChange, handleSubmit, values, errors, touched }) => (
-              <View style={styles.form}>
+              <View style={styles.card}>
                 <TextField
                   label="Full Name"
                   placeholder="John Doe"
@@ -120,7 +139,7 @@ function Register({ navigation, signUp, loadCurrentUser, showHUD, hideHUD }) {
                   icon="lock-closed-outline"
                   error={touched.confirmPassword && errors.confirmPassword}
                 />
-                <Button label="Create Account" onPress={handleSubmit} buttonStyle={styles.submit} />
+                <Button label="Create Account" onPress={handleSubmit} gradient buttonStyle={styles.submit} />
               </View>
             )}
           </Formik>
@@ -144,6 +163,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background
   },
+  glow: {
+    position: 'absolute',
+    top: -hp(8),
+    left: -wp(22),
+    width: wp(78),
+    height: wp(78),
+    borderRadius: wp(39),
+    backgroundColor: colors.primary,
+    opacity: 0.1
+  },
   flex: {
     flex: 1
   },
@@ -152,20 +181,62 @@ const styles = StyleSheet.create({
     padding: wp(6),
     justifyContent: 'center'
   },
+  back: {
+    width: wp(11),
+    height: wp(11),
+    borderRadius: wp(5.5),
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: hp(2)
+  },
+  hero: {
+    alignItems: 'center',
+    marginBottom: hp(3.5)
+  },
+  logoGlow: {
+    borderRadius: wp(6),
+    marginBottom: hp(2.5),
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: wp(7),
+    elevation: 16
+  },
+  logo: {
+    width: wp(18),
+    height: wp(18),
+    borderRadius: wp(6),
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   brand: {
-    fontWeight: Bold,
+    fontWeight: ExtraBold,
     fontSize: wp(8),
     color: colors.txtDark,
-    marginBottom: hp(0.5)
+    textAlign: 'center',
+    letterSpacing: 0.3
   },
   subtitle: {
     fontWeight: Regular,
-    fontSize: wp(3.8),
+    fontSize: wp(3.9),
     color: colors.txtSecondary,
-    marginBottom: hp(4)
+    textAlign: 'center',
+    marginTop: hp(0.8)
   },
-  form: {
-    marginBottom: hp(2)
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: wp(5),
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: wp(5.5),
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: hp(1) },
+    shadowOpacity: 0.25,
+    shadowRadius: wp(5),
+    elevation: 6
   },
   submit: {
     marginTop: hp(1)
@@ -173,16 +244,17 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: hp(3)
+    alignItems: 'center',
+    marginTop: hp(4)
   },
   footerText: {
     fontWeight: Regular,
-    fontSize: wp(3.8),
+    fontSize: wp(3.9),
     color: colors.txtSecondary
   },
   link: {
     fontWeight: Bold,
-    fontSize: wp(3.8),
+    fontSize: wp(3.9),
     color: colors.primary
   }
 });

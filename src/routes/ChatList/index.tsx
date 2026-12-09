@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { ExtraBold } from '@fonts';
+import { ExtraBold, Medium } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { EmptyState } from '@components/common';
 import ConversationItem from '@components/ConversationItem';
@@ -57,9 +57,12 @@ function ChatList({ navigation, user, getConversations }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Messages</Text>
-        <TouchableOpacity style={styles.searchBtn} onPress={() => navigation.navigate('Search')}>
-          <Icon name="search-outline" size={wp(6.5)} color={colors.txtDark} />
+        <View>
+          <Text style={styles.title}>Messages</Text>
+          <Text style={styles.subtitle}>Your conversations</Text>
+        </View>
+        <TouchableOpacity style={styles.searchBtn} onPress={() => navigation.navigate('Search')} activeOpacity={0.7}>
+          <Icon name="search" size={wp(5.5)} color={colors.txtDark} />
         </TouchableOpacity>
       </View>
 
@@ -97,20 +100,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(1.5),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border
+    paddingBottom: hp(2)
   },
   title: {
     fontWeight: ExtraBold,
-    fontSize: wp(7),
+    fontSize: wp(8),
+    letterSpacing: -0.5,
     color: colors.txtDark
   },
+  subtitle: {
+    fontWeight: Medium,
+    fontSize: wp(3.3),
+    color: colors.txtTertiary,
+    marginTop: hp(0.3)
+  },
   searchBtn: {
-    padding: wp(1)
+    width: wp(11),
+    height: wp(11),
+    borderRadius: wp(5.5),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border
   },
   list: {
     flexGrow: 1,
+    paddingTop: hp(0.5),
     paddingBottom: hp(10)
   }
 });

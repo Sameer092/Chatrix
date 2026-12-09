@@ -66,14 +66,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.input,
-    borderRadius: wp(3.5),
+    borderRadius: wp(4),
     borderWidth: 1.5,
     borderColor: colors.border,
-    paddingHorizontal: wp(3.5),
-    minHeight: hp(6.4),
+    paddingHorizontal: wp(4),
+    minHeight: hp(6.6),
   },
   focused: {
     borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
   },
   errorField: {
     borderColor: colors.danger,

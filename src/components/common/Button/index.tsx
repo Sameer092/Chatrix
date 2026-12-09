@@ -20,7 +20,7 @@ function Button({ label, onPress, loading, disabled, variant = 'primary', gradie
   if (gradient && variant === 'primary') {
     return (
       <TouchableOpacity activeOpacity={0.9} disabled={disabled || loading} onPress={onPress} style={[(disabled || loading) && styles.disabled, buttonStyle]}>
-        <LinearGradient colors={[colors.primary, '#FF6584']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+        <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
           {content}
         </LinearGradient>
       </TouchableOpacity>
@@ -52,10 +52,16 @@ export default Button;
 const styles = StyleSheet.create({
   button: {
     height: hp(6.5),
-    borderRadius: wp(7),
+    borderRadius: wp(4),
+    paddingHorizontal: wp(8),
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   primary: {
     backgroundColor: colors.primary,

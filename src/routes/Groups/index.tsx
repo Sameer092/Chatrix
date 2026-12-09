@@ -27,12 +27,15 @@ function Groups({ navigation, user, getUserGroups }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Groups</Text>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>Groups</Text>
+          <Text style={styles.subtitle}>Your communities & circles</Text>
+        </View>
         <TouchableOpacity onPress={() => navigation.navigate('CreateGroup')} activeOpacity={0.9} style={styles.createBtn}>
           <LinearGradient
-            colors={[colors.primary, colors.secondary]}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+            end={{ x: 1, y: 1 }}
             style={styles.createGradient}
           >
             <Icon name="add" size={wp(4.8)} color={colors.white} />
@@ -77,24 +80,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
-    paddingTop: hp(1),
-    paddingBottom: hp(1.5),
+    paddingTop: hp(1.4),
+    paddingBottom: hp(2),
+  },
+  headerText: {
+    flex: 1,
   },
   title: {
     fontWeight: Bold,
-    fontSize: wp(6.5),
+    fontSize: wp(7.2),
     color: colors.txtDark,
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    fontWeight: SemiBold,
+    fontSize: wp(3.3),
+    color: colors.txtSecondary,
+    marginTop: hp(0.3),
   },
   createBtn: {
-    borderRadius: wp(5),
+    borderRadius: wp(6),
     overflow: 'hidden',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
   },
   createGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(1.5),
-    paddingHorizontal: wp(3.5),
-    paddingVertical: hp(0.9),
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.1),
   },
   createText: {
     fontWeight: SemiBold,
@@ -104,7 +122,7 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: wp(5),
     paddingBottom: hp(12),
-    gap: hp(1.4),
+    gap: hp(1.6),
     flexGrow: 1,
   },
 });

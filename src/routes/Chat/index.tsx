@@ -269,27 +269,30 @@ function Chat({
         keyboardVerticalOffset={0}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Icon name="chevron-back" size={wp(7)} color={colors.txtDark} />
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
+            <Icon name="chevron-back" size={wp(6.5)} color={colors.txtDark} />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerProfile}
             onPress={() => navigation.navigate('UserProfile', { userId: otherUserId })}
             activeOpacity={0.7}
           >
-            <Avatar uri={(otherProfile && otherProfile.avatar_url) || avatar} name={username} size={wp(9.5)} online={presenceOnline} />
+            <Avatar uri={(otherProfile && otherProfile.avatar_url) || avatar} name={username} size={wp(10)} online={presenceOnline} />
             <View style={styles.headerInfo}>
               <Text style={styles.headerName} numberOfLines={1}>{username}</Text>
-              <Text style={[styles.headerStatus, { color: presenceOnline ? colors.online : colors.txtSecondary }]} numberOfLines={1}>
-                {presence}
-              </Text>
+              <View style={styles.presenceRow}>
+                {presenceOnline ? <View style={styles.presenceDot} /> : null}
+                <Text style={[styles.headerStatus, { color: presenceOnline ? colors.online : colors.txtSecondary }]} numberOfLines={1}>
+                  {presence}
+                </Text>
+              </View>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerBtn} onPress={handleCall}>
-            <Icon name="call-outline" size={wp(5.5)} color={colors.txtDark} />
+          <TouchableOpacity style={styles.headerBtn} onPress={handleCall} activeOpacity={0.7}>
+            <Icon name="call-outline" size={wp(5.2)} color={colors.txtDark} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerBtn} onPress={handleMenu}>
-            <Icon name="ellipsis-vertical" size={wp(5.5)} color={colors.txtDark} />
+          <TouchableOpacity style={styles.headerBtn} onPress={handleMenu} activeOpacity={0.7}>
+            <Icon name="ellipsis-vertical" size={wp(5.2)} color={colors.txtDark} />
           </TouchableOpacity>
         </View>
 
@@ -365,15 +368,18 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(3),
+    paddingHorizontal: wp(2.5),
     paddingVertical: hp(1.2),
     backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    gap: wp(2)
+    gap: wp(1.5)
   },
   backBtn: {
-    padding: wp(1)
+    width: wp(9),
+    height: wp(9),
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   headerProfile: {
     flex: 1,
@@ -389,26 +395,44 @@ const styles = StyleSheet.create({
     fontSize: wp(4.2),
     color: colors.txtDark
   },
+  presenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.2),
+    marginTop: 2
+  },
+  presenceDot: {
+    width: wp(1.8),
+    height: wp(1.8),
+    borderRadius: wp(0.9),
+    backgroundColor: colors.online
+  },
   headerStatus: {
-    fontWeight: '500',
-    fontSize: wp(3),
-    marginTop: 1
+    fontWeight: SemiBold,
+    fontSize: wp(3)
   },
   headerBtn: {
-    padding: wp(1.5)
+    width: wp(9.5),
+    height: wp(9.5),
+    borderRadius: wp(4.75),
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   messagesList: {
-    paddingHorizontal: wp(4),
+    paddingHorizontal: wp(3.5),
     paddingTop: hp(2)
   },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginHorizontal: wp(3),
+    marginBottom: hp(0.5),
     paddingHorizontal: wp(3),
     paddingVertical: hp(1),
     backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderRadius: wp(3.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     gap: wp(2.5)
   },
   replyBarAccent: {

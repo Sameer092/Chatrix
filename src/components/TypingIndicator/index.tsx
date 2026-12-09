@@ -48,23 +48,26 @@ export default TypingIndicator;
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: wp(5),
-    paddingBottom: hp(0.5)
+    paddingBottom: hp(0.8),
+    paddingTop: hp(0.3)
   },
   bubble: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingHorizontal: wp(3.5),
-    paddingVertical: hp(1.2),
-    borderRadius: wp(4.5),
-    borderBottomLeftRadius: wp(1),
-    backgroundColor: colors.input,
-    gap: wp(1.2)
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.4),
+    borderRadius: wp(5),
+    borderBottomLeftRadius: wp(1.5),
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    gap: wp(1.4)
   },
   dot: {
-    width: wp(2),
-    height: wp(2),
-    borderRadius: wp(1),
+    width: wp(2.2),
+    height: wp(2.2),
+    borderRadius: wp(1.1),
     backgroundColor: colors.primary
   }
 });

@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Bold, Regular, Medium, ExtraBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 
 function Splash() {
@@ -28,13 +28,32 @@ function Splash() {
 
   return (
     <LinearGradient colors={[colors.background, colors.surface]} style={styles.container}>
+      <View style={styles.glowTop} />
+      <View style={styles.glowBottom} />
+
       <Animated.View style={[styles.content, animatedStyle]}>
-        <View style={styles.logo}>
-          <Icon name="chatbubbles" size={wp(12)} color={colors.white} />
+        <View style={styles.logoGlow}>
+          <LinearGradient
+            colors={[colors.gradientStart, colors.gradientEnd]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logo}
+          >
+            <Icon name="chatbubbles" size={wp(12)} color={colors.white} />
+          </LinearGradient>
         </View>
+
         <Text style={styles.name}>Chatrix</Text>
-        <Text style={styles.tagline}>Connect. Chat. Share.</Text>
+        <View style={styles.taglineRow}>
+          <View style={styles.taglineDot} />
+          <Text style={styles.tagline}>Connect. Chat. Share.</Text>
+          <View style={styles.taglineDot} />
+        </View>
       </Animated.View>
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Made for meaningful conversations</Text>
+      </View>
     </LinearGradient>
   );
 }
@@ -47,27 +66,76 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
+  glowTop: {
+    position: 'absolute',
+    top: -hp(12),
+    right: -wp(20),
+    width: wp(70),
+    height: wp(70),
+    borderRadius: wp(35),
+    backgroundColor: colors.primary,
+    opacity: 0.12
+  },
+  glowBottom: {
+    position: 'absolute',
+    bottom: -hp(8),
+    left: -wp(24),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(32),
+    backgroundColor: colors.primaryLight,
+    opacity: 0.08
+  },
   content: {
     alignItems: 'center'
   },
+  logoGlow: {
+    borderRadius: wp(9),
+    marginBottom: hp(4),
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: wp(8),
+    elevation: 20
+  },
   logo: {
-    width: wp(24),
-    height: wp(24),
-    borderRadius: wp(7),
-    backgroundColor: colors.primary,
+    width: wp(26),
+    height: wp(26),
+    borderRadius: wp(9),
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: hp(3)
+    justifyContent: 'center'
   },
   name: {
-    fontWeight: Bold,
-    fontSize: wp(10),
+    fontWeight: ExtraBold,
+    fontSize: wp(11),
     color: colors.txtDark,
-    marginBottom: hp(1)
+    letterSpacing: 0.5,
+    marginBottom: hp(1.5)
+  },
+  taglineRow: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  taglineDot: {
+    width: wp(1.2),
+    height: wp(1.2),
+    borderRadius: wp(0.6),
+    backgroundColor: colors.primary,
+    marginHorizontal: wp(2.5)
   },
   tagline: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(4),
-    color: colors.txtSecondary
+    color: colors.txtSecondary,
+    letterSpacing: 0.3
+  },
+  footer: {
+    position: 'absolute',
+    bottom: hp(6)
+  },
+  footerText: {
+    fontWeight: Regular,
+    fontSize: wp(3.2),
+    color: colors.txtTertiary
   }
 });

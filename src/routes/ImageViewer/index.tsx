@@ -59,10 +59,12 @@ const styles = StyleSheet.create({
   close: {
     position: 'absolute',
     right: wp(4),
-    width: wp(10),
-    height: wp(10),
-    borderRadius: wp(5),
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    width: wp(11),
+    height: wp(11),
+    borderRadius: wp(5.5),
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center'
   }

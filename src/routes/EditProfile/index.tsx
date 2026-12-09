@@ -10,7 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Icon from '@expo/vector-icons/Ionicons';
 import { showMessage } from 'react-native-flash-message';
 import colors from '@colors';
-import { Bold, SemiBold } from '@fonts';
+import { Bold, SemiBold, Medium } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { TextField, Avatar } from '@components/common';
 import { uploadAvatar, uploadCover } from '@library/storage';
@@ -86,40 +86,45 @@ function EditProfile({ navigation, user, updateProfile, updateUser, showHUD, hid
         {({ handleChange, handleSubmit, values, errors, touched }) => (
           <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.header}>
-              <TouchableOpacity onPress={() => navigation.goBack()}>
+              <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10}>
                 <Text style={styles.cancel}>Cancel</Text>
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Edit Profile</Text>
-              <TouchableOpacity onPress={handleSubmit}>
+              <TouchableOpacity onPress={handleSubmit} style={styles.saveBtn}>
                 <Text style={styles.save}>Save</Text>
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: hp(4) }}>
               <TouchableOpacity activeOpacity={0.9} onPress={pickCover} style={styles.coverContainer}>
                 {coverUri ? (
                   <Image source={{ uri: coverUri }} style={styles.cover} contentFit="cover" />
                 ) : user && user.cover_url ? (
                   <Image source={{ uri: user.cover_url }} style={styles.cover} contentFit="cover" />
                 ) : (
-                  <LinearGradient colors={[colors.surface, colors.input]} style={styles.cover} />
+                  <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover} />
                 )}
                 <View style={styles.coverOverlay}>
-                  <Icon name="camera" size={wp(6)} color={colors.white} />
-                  <Text style={styles.coverOverlayText}>Change Cover</Text>
+                  <View style={styles.coverPill}>
+                    <Icon name="camera" size={wp(4.6)} color={colors.white} />
+                    <Text style={styles.coverOverlayText}>Change Cover</Text>
+                  </View>
                 </View>
               </TouchableOpacity>
 
               <View style={styles.avatarSection}>
                 <TouchableOpacity activeOpacity={0.9} onPress={pickAvatar} style={styles.avatarContainer}>
-                  <Avatar uri={avatarUri || (user && user.avatar_url)} name={user && user.name} size={wp(22)} borderColor={colors.primary} borderWidth={3} />
+                  <View style={styles.avatarRing}>
+                    <Avatar uri={avatarUri || (user && user.avatar_url)} name={user && user.name} size={wp(24)} borderColor={colors.background} borderWidth={4} />
+                  </View>
                   <View style={styles.avatarBadge}>
-                    <Icon name="camera" size={wp(3.5)} color={colors.white} />
+                    <Icon name="camera" size={wp(3.6)} color={colors.white} />
                   </View>
                 </TouchableOpacity>
               </View>
 
               <View style={styles.fields}>
+                <Text style={styles.sectionLabel}>PROFILE INFO</Text>
                 <TextField
                   label="Name"
                   value={values.name}
@@ -168,12 +173,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
     paddingVertical: hp(1.4),
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border
   },
   cancel: {
-    fontWeight: SemiBold,
+    fontWeight: Medium,
     fontSize: wp(4),
     color: colors.txtSecondary
   },
@@ -182,13 +187,19 @@ const styles = StyleSheet.create({
     fontSize: wp(4.6),
     color: colors.txtDark
   },
+  saveBtn: {
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(0.7),
+    borderRadius: wp(5),
+    backgroundColor: colors.primarySoft
+  },
   save: {
     fontWeight: Bold,
-    fontSize: wp(4),
+    fontSize: wp(3.8),
     color: colors.primary
   },
   coverContainer: {
-    height: hp(20),
+    height: hp(22),
     position: 'relative'
   },
   cover: {
@@ -201,10 +212,20 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.overlay,
+    backgroundColor: 'rgba(0,0,0,0.35)',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: hp(1)
+    justifyContent: 'center'
+  },
+  coverPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2),
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1),
+    borderRadius: wp(6),
+    backgroundColor: 'rgba(11,15,20,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)'
   },
   coverOverlayText: {
     fontWeight: SemiBold,
@@ -213,27 +234,39 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    marginTop: -hp(5.5),
+    marginTop: -hp(6),
     marginBottom: hp(2)
   },
   avatarContainer: {
     position: 'relative'
   },
+  avatarRing: {
+    padding: 3,
+    borderRadius: wp(15),
+    backgroundColor: colors.primary
+  },
   avatarBadge: {
     position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: wp(7),
-    height: wp(7),
-    borderRadius: wp(3.5),
+    bottom: wp(1),
+    right: wp(1),
+    width: wp(8),
+    height: wp(8),
+    borderRadius: wp(4),
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.background
   },
   fields: {
     paddingHorizontal: wp(5),
     paddingTop: hp(1)
+  },
+  sectionLabel: {
+    fontWeight: Bold,
+    fontSize: wp(3),
+    letterSpacing: 1.5,
+    color: colors.txtTertiary,
+    marginBottom: hp(1.5)
   }
 });

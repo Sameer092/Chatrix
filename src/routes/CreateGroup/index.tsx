@@ -80,29 +80,34 @@ function CreateGroup({ navigation, user, createGroup, getFriends, showHUD, hideH
       />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.avatarSection}>
-          <TouchableOpacity onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarWrap}>
+          <TouchableOpacity onPress={pickAvatar} activeOpacity={0.85} style={styles.avatarWrap}>
             {avatarUri ? (
               <Image source={{ uri: avatarUri }} style={styles.avatar} contentFit="cover" />
             ) : (
-              <LinearGradient colors={[colors.primary, colors.secondary]} style={styles.avatar}>
-                <Icon name="camera" size={wp(8)} color={colors.white} />
+              <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+                <Icon name="people" size={wp(9)} color={colors.white} />
               </LinearGradient>
             )}
             <View style={styles.avatarBadge}>
               <Icon name="camera" size={wp(4)} color={colors.white} />
             </View>
           </TouchableOpacity>
+          <Text style={styles.avatarHint}>Set group photo</Text>
         </View>
 
         <View style={styles.card}>
-          <TextInput
-            style={styles.nameInput}
-            placeholder="Group Name"
-            placeholderTextColor={colors.placeholder}
-            value={name}
-            onChangeText={setName}
-            maxLength={50}
-          />
+          <View style={styles.inputRow}>
+            <Icon name="text" size={wp(4.6)} color={colors.txtTertiary} />
+            <TextInput
+              style={styles.nameInput}
+              placeholder="Group Name"
+              placeholderTextColor={colors.placeholder}
+              value={name}
+              onChangeText={setName}
+              maxLength={50}
+            />
+          </View>
+          <View style={styles.divider} />
           <TextInput
             style={styles.descInput}
             placeholder="Group description (optional)"
@@ -124,7 +129,7 @@ function CreateGroup({ navigation, user, createGroup, getFriends, showHUD, hideH
               if (!friend) return null;
               const isSelected = selected.includes(friend.id);
               return (
-                <TouchableOpacity key={friend.id} style={styles.friendRow} onPress={() => toggle(friend.id)} activeOpacity={0.7}>
+                <TouchableOpacity key={friend.id} style={[styles.friendRow, isSelected && styles.friendRowOn]} onPress={() => toggle(friend.id)} activeOpacity={0.7}>
                   <Avatar uri={friend.avatar_url} name={friend.name} size={wp(11)} />
                   <View style={styles.friendInfo}>
                     <Text style={styles.friendName}>{friend.name}</Text>
@@ -167,11 +172,16 @@ const styles = StyleSheet.create({
   },
   avatarWrap: {
     position: 'relative',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
   },
   avatar: {
-    width: wp(24),
-    height: wp(24),
-    borderRadius: wp(12),
+    width: wp(26),
+    height: wp(26),
+    borderRadius: wp(13),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -179,29 +189,50 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: wp(7),
-    height: wp(7),
-    borderRadius: wp(3.5),
+    width: wp(8),
+    height: wp(8),
+    borderRadius: wp(4),
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.background,
   },
+  avatarHint: {
+    fontWeight: SemiBold,
+    fontSize: wp(3.2),
+    color: colors.txtSecondary,
+    marginTop: hp(1.4),
+  },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: wp(4),
+    backgroundColor: colors.card,
+    borderRadius: wp(4.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     marginHorizontal: wp(5),
     marginBottom: hp(2),
     paddingHorizontal: wp(4),
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2.5),
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
   },
   nameInput: {
+    flex: 1,
     fontWeight: SemiBold,
     fontSize: wp(4.4),
     color: colors.txtDark,
     paddingVertical: hp(1.8),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   descInput: {
     fontWeight: Regular,
@@ -222,10 +253,14 @@ const styles = StyleSheet.create({
   friendRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: hp(1.6),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.divider,
+    paddingVertical: hp(1.4),
+    paddingHorizontal: wp(2),
+    marginHorizontal: wp(-2),
+    borderRadius: wp(3),
     gap: wp(3.5),
+  },
+  friendRowOn: {
+    backgroundColor: colors.primarySoft,
   },
   friendInfo: {
     flex: 1,

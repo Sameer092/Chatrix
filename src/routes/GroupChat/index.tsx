@@ -148,17 +148,22 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
           <Icon name="chevron-back" size={wp(6.5)} color={colors.txtDark} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerProfile} onPress={() => navigation.navigate('GroupInfo', { groupId })} activeOpacity={0.8}>
-          <Avatar uri={avatar} name={groupName} size={wp(9)} />
+          <View style={styles.headerAvatarRing}>
+            <Avatar uri={avatar} name={groupName} size={wp(9)} />
+          </View>
           <View style={styles.headerInfo}>
             <Text style={styles.headerName} numberOfLines={1}>{groupName}</Text>
-            <Text style={styles.headerSub}>Tap for group info</Text>
+            <View style={styles.headerSubRow}>
+              <Icon name="information-circle-outline" size={wp(3.2)} color={colors.txtSecondary} />
+              <Text style={styles.headerSub}>Tap for group info</Text>
+            </View>
           </View>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onMenu} style={styles.menuBtn}>
+        <TouchableOpacity onPress={onMenu} style={styles.menuBtn} activeOpacity={0.7}>
           <Icon name="ellipsis-vertical" size={wp(5.2)} color={colors.txtDark} />
         </TouchableOpacity>
       </View>
@@ -207,6 +212,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     gap: wp(2),
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
   },
   backBtn: {
     padding: wp(1),
@@ -217,6 +227,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: wp(2.5),
   },
+  headerAvatarRing: {
+    borderRadius: wp(9),
+    borderWidth: 2,
+    borderColor: colors.primarySoft,
+    padding: 1.5,
+  },
   headerInfo: {
     flex: 1,
   },
@@ -225,14 +241,21 @@ const styles = StyleSheet.create({
     fontSize: wp(4.2),
     color: colors.txtDark,
   },
+  headerSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1),
+    marginTop: 1,
+  },
   headerSub: {
     fontWeight: Regular,
     fontSize: wp(2.9),
     color: colors.txtSecondary,
-    marginTop: 1,
   },
   menuBtn: {
     padding: wp(1.5),
+    borderRadius: wp(5),
+    backgroundColor: colors.input,
   },
   list: {
     paddingHorizontal: wp(4),
@@ -242,18 +265,21 @@ const styles = StyleSheet.create({
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(4),
+    marginHorizontal: wp(3),
+    marginBottom: hp(0.6),
+    paddingHorizontal: wp(3),
     paddingVertical: hp(1),
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    backgroundColor: colors.input,
+    borderRadius: wp(3),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     gap: wp(2.5),
   },
   replyAccent: {
-    width: wp(0.8),
+    width: wp(1),
     alignSelf: 'stretch',
     backgroundColor: colors.primary,
-    borderRadius: wp(0.4),
+    borderRadius: wp(0.5),
   },
   replyTitle: {
     fontWeight: SemiBold,

@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { showMessage } from 'react-native-flash-message';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { Header } from '@components/common';
 import { uploadPostImage } from '@library/storage';
@@ -77,37 +77,41 @@ function CreatePost({ navigation, user, createPost, showHUD, hideHUD }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <TextInput
-          style={styles.input}
-          placeholder="What's on your mind?"
-          placeholderTextColor={colors.placeholder}
-          value={content}
-          onChangeText={setContent}
-          multiline
-          autoFocus
-          maxLength={500}
-        />
+        <View style={styles.editorCard}>
+          <TextInput
+            style={styles.input}
+            placeholder="What's on your mind?"
+            placeholderTextColor={colors.placeholder}
+            value={content}
+            onChangeText={setContent}
+            multiline
+            autoFocus
+            maxLength={500}
+          />
 
-        {images.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.previews}>
-            {images.map((uri, idx) => (
-              <View key={idx} style={styles.previewBox}>
-                <Image source={{ uri }} style={styles.preview} contentFit="cover" />
-                <TouchableOpacity
-                  style={styles.removeBtn}
-                  onPress={() => removeImage(idx)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Icon name="close" size={wp(4)} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
-        ) : null}
+          {images.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.previews}>
+              {images.map((uri, idx) => (
+                <View key={idx} style={styles.previewBox}>
+                  <Image source={{ uri }} style={styles.preview} contentFit="cover" />
+                  <TouchableOpacity
+                    style={styles.removeBtn}
+                    onPress={() => removeImage(idx)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Icon name="close" size={wp(4)} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
 
         <View style={styles.mediaRow}>
-          <TouchableOpacity style={styles.addPhoto} onPress={pickImages} disabled={images.length >= 4}>
-            <Icon name="image-outline" size={wp(5.5)} color={colors.primary} />
+          <TouchableOpacity style={styles.addPhoto} onPress={pickImages} disabled={images.length >= 4} activeOpacity={0.8}>
+            <View style={styles.addPhotoIcon}>
+              <Icon name="image-outline" size={wp(5)} color={colors.primary} />
+            </View>
             <Text style={styles.addPhotoText}>
               {images.length > 0 ? `Photos (${images.length}/4)` : 'Add Photo'}
             </Text>
@@ -141,6 +145,18 @@ const styles = StyleSheet.create({
     padding: wp(5),
     paddingBottom: hp(4)
   },
+  editorCard: {
+    backgroundColor: colors.card,
+    borderRadius: wp(4.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: wp(4.5),
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3
+  },
   input: {
     fontWeight: Regular,
     fontSize: wp(4.6),
@@ -157,18 +173,18 @@ const styles = StyleSheet.create({
     position: 'relative'
   },
   preview: {
-    width: wp(30),
-    height: wp(30),
-    borderRadius: wp(3)
+    width: wp(28),
+    height: wp(28),
+    borderRadius: wp(3.5)
   },
   removeBtn: {
     position: 'absolute',
     top: 6,
     right: 6,
-    width: wp(6),
-    height: wp(6),
-    borderRadius: wp(3),
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    width: wp(6.5),
+    height: wp(6.5),
+    borderRadius: wp(3.25),
+    backgroundColor: 'rgba(0,0,0,0.65)',
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -176,25 +192,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: hp(3)
+    marginTop: hp(2.5)
   },
   addPhoto: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(2),
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    gap: wp(2.5),
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     borderRadius: wp(6),
-    paddingHorizontal: wp(4.5),
-    paddingVertical: hp(1.1)
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(0.9)
+  },
+  addPhotoIcon: {
+    width: wp(8.5),
+    height: wp(8.5),
+    borderRadius: wp(4.25),
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   addPhotoText: {
     fontWeight: SemiBold,
-    fontSize: wp(3.6),
-    color: colors.primary
+    fontSize: wp(3.7),
+    color: colors.primary,
+    marginRight: wp(2)
   },
   counter: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3.3),
     color: colors.txtTertiary
   }

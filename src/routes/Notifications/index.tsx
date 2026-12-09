@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
 import { Avatar, EmptyState } from '@components/common';
 import * as NotificationActions from '@store/Notifications/actions';
@@ -21,13 +21,13 @@ const ICONS = {
 };
 
 const TYPE_COLORS = {
-  like: '#EF4444',
-  comment: '#6C63FF',
-  friend_request: '#22C55E',
-  friend_accepted: '#22C55E',
-  message: '#00D4FF',
-  group_invite: '#F59E0B',
-  group_message: '#6C63FF',
+  like: colors.danger,
+  comment: colors.primary,
+  friend_request: colors.success,
+  friend_accepted: colors.success,
+  message: colors.info,
+  group_invite: colors.warning,
+  group_message: colors.primary,
 };
 
 const MESSAGES = {
@@ -82,13 +82,13 @@ function Notifications({ navigation, user, getNotifications, markAsRead, markAll
     return (
       <TouchableOpacity
         style={[styles.row, !item.is_read && styles.unread]}
-        activeOpacity={0.7}
+        activeOpacity={0.8}
         onPress={() => onPress(item)}
       >
         <View style={styles.avatarWrap}>
           <Avatar uri={actor.avatar_url} name={actor.name} size={wp(12)} />
           <View style={[styles.badge, { backgroundColor: color }]}>
-            <Icon name={icon} size={wp(2.6)} color={colors.white} />
+            <Icon name={icon} size={wp(2.8)} color={colors.white} />
           </View>
         </View>
         <View style={styles.info}>
@@ -108,7 +108,8 @@ function Notifications({ navigation, user, getNotifications, markAsRead, markAll
       <View style={styles.header}>
         <Text style={styles.title}>Notifications</Text>
         {hasUnread ? (
-          <TouchableOpacity onPress={onMarkAll}>
+          <TouchableOpacity onPress={onMarkAll} style={styles.markAllBtn} activeOpacity={0.85}>
+            <Icon name="checkmark-done" size={wp(4)} color={colors.primary} />
             <Text style={styles.markAll}>Mark all read</Text>
           </TouchableOpacity>
         ) : null}
@@ -143,33 +144,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
-    paddingVertical: hp(1.5)
+    paddingTop: hp(1),
+    paddingBottom: hp(1.5)
   },
   title: {
     fontWeight: Bold,
-    fontSize: wp(6.5),
+    fontSize: wp(7),
     color: colors.txtDark
+  },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.5),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5),
+    backgroundColor: colors.primarySoft
   },
   markAll: {
     fontWeight: SemiBold,
-    fontSize: wp(3.5),
+    fontSize: wp(3.4),
     color: colors.primary
   },
   list: {
     flexGrow: 1,
+    paddingHorizontal: wp(4),
     paddingBottom: hp(4)
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(1.6),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.5),
+    marginBottom: hp(1.1),
+    borderRadius: wp(4),
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     gap: wp(3.5)
   },
   unread: {
-    backgroundColor: colors.surface
+    backgroundColor: colors.card,
+    borderColor: colors.primarySoft
   },
   avatarWrap: {
     position: 'relative'
@@ -178,13 +194,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -2,
     right: -2,
-    width: wp(5),
-    height: wp(5),
-    borderRadius: wp(2.5),
+    width: wp(5.2),
+    height: wp(5.2),
+    borderRadius: wp(2.6),
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.background
+    borderWidth: 2,
+    borderColor: colors.surface
   },
   info: {
     flex: 1
@@ -192,22 +208,23 @@ const styles = StyleSheet.create({
   text: {
     fontWeight: Regular,
     fontSize: wp(3.6),
-    color: colors.txtDark,
+    color: colors.txtSecondary,
     lineHeight: hp(2.6)
   },
   actorName: {
-    fontWeight: Bold
+    fontWeight: Bold,
+    color: colors.txtDark
   },
   time: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3),
-    color: colors.txtSecondary,
-    marginTop: 3
+    color: colors.txtTertiary,
+    marginTop: 4
   },
   dot: {
-    width: wp(2.2),
-    height: wp(2.2),
-    borderRadius: wp(1.1),
+    width: wp(2.4),
+    height: wp(2.4),
+    borderRadius: wp(1.2),
     backgroundColor: colors.primary
   }
 });

@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Medium, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
 import { Header, Avatar, EmptyState } from '@components/common';
 import * as FriendActions from '@store/Friends/actions';
@@ -71,7 +71,7 @@ function Friends({
     return (
       <TouchableOpacity
         style={styles.row}
-        activeOpacity={0.7}
+        activeOpacity={0.8}
         onPress={() => navigation.navigate('UserProfile', { userId: friend.id })}
       >
         <Avatar uri={friend.avatar_url} name={friend.name} size={wp(13)} online={isUserOnline(friend.is_online, friend.last_seen)} />
@@ -79,7 +79,7 @@ function Friends({
           <Text style={styles.name}>{friend.name}</Text>
           <Text style={styles.username}>@{friend.username}</Text>
         </View>
-        <TouchableOpacity onPress={() => onUnfriend(friend)} style={styles.iconBtn}>
+        <TouchableOpacity onPress={() => onUnfriend(friend)} style={styles.iconBtn} hitSlop={8}>
           <Icon name="person-remove-outline" size={wp(5)} color={colors.txtSecondary} />
         </TouchableOpacity>
       </TouchableOpacity>
@@ -94,11 +94,11 @@ function Friends({
         <Text style={styles.username}>@{item.sender && item.sender.username}</Text>
       </View>
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.acceptBtn} onPress={() => onAccept(item)}>
-          <Icon name="checkmark" size={wp(4.6)} color={colors.white} />
+        <TouchableOpacity style={styles.acceptBtn} onPress={() => onAccept(item)} activeOpacity={0.85}>
+          <Icon name="checkmark" size={wp(4.8)} color={colors.white} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.rejectBtn} onPress={() => onReject(item.id)}>
-          <Icon name="close" size={wp(4.6)} color={colors.txtSecondary} />
+        <TouchableOpacity style={styles.rejectBtn} onPress={() => onReject(item.id)} activeOpacity={0.85}>
+          <Icon name="close" size={wp(4.8)} color={colors.txtSecondary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -118,7 +118,7 @@ function Friends({
 
       <View style={styles.tabs}>
         {TABS.map((t) => (
-          <TouchableOpacity key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
+          <TouchableOpacity key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)} activeOpacity={0.85}>
             <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
               {t === 'friends' ? `Friends (${friends.length})` : `Requests (${pendingReceived.length})`}
             </Text>
@@ -172,23 +172,26 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: 'row',
-    margin: wp(4),
-    padding: wp(1),
-    borderRadius: wp(3),
-    backgroundColor: colors.surface
+    marginHorizontal: wp(4),
+    marginVertical: hp(1.5),
+    padding: wp(1.2),
+    borderRadius: wp(6),
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
   },
   tab: {
     flex: 1,
-    paddingVertical: hp(1.1),
+    paddingVertical: hp(1.3),
     alignItems: 'center',
-    borderRadius: wp(2.5)
+    borderRadius: wp(5)
   },
   tabActive: {
     backgroundColor: colors.primarySoft
   },
   tabText: {
     fontWeight: Medium,
-    fontSize: wp(3.5),
+    fontSize: wp(3.6),
     color: colors.txtSecondary
   },
   tabTextActive: {
@@ -197,15 +200,19 @@ const styles = StyleSheet.create({
   },
   list: {
     flexGrow: 1,
+    paddingHorizontal: wp(4),
     paddingBottom: hp(4)
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(1.6),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.4),
+    marginBottom: hp(1.2),
+    backgroundColor: colors.surface,
+    borderRadius: wp(4),
+    borderWidth: 1,
+    borderColor: colors.border,
     gap: wp(3.5)
   },
   info: {
@@ -217,31 +224,37 @@ const styles = StyleSheet.create({
     color: colors.txtDark
   },
   username: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3.3),
-    color: colors.txtSecondary,
+    color: colors.primary,
     marginTop: 2
   },
   iconBtn: {
-    padding: wp(1.5)
+    width: wp(9),
+    height: wp(9),
+    borderRadius: wp(4.5),
+    backgroundColor: colors.input,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   actions: {
     flexDirection: 'row',
     gap: wp(2.5)
   },
   acceptBtn: {
-    width: wp(9),
-    height: wp(9),
-    borderRadius: wp(4.5),
-    backgroundColor: colors.success,
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(5),
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center'
   },
   rejectBtn: {
-    width: wp(9),
-    height: wp(9),
-    borderRadius: wp(4.5),
-    borderWidth: 1.5,
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(5),
+    backgroundColor: colors.input,
+    borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center'

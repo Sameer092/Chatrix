@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     lineHeight: hp(2.6),
   },
   action: {
-    marginTop: hp(2.5),
-    paddingHorizontal: wp(10),
+    marginTop: hp(3),
+    minWidth: wp(52),
   },
 });

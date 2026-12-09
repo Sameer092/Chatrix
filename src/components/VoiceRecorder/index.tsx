@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Audio } from 'expo-av';
 import Icon from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Bold, Regular, SemiBold, Medium } from '@fonts';
 import { wp, hp, formatDuration } from '@utils/utilities';
 
 function VoiceRecorder({ onSend, onCancel }) {
@@ -19,6 +20,7 @@ function VoiceRecorder({ onSend, onCancel }) {
   const [duration, setDuration] = useState(0);
   const timerRef = useRef();
   const pulseScale = useSharedValue(1);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     startRecording();
@@ -66,23 +68,26 @@ function VoiceRecorder({ onSend, onCancel }) {
   const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulseScale.value }] }));
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity onPress={onCancel} style={styles.cancelBtn}>
-        <Icon name="trash-outline" size={wp(6)} color={colors.danger} />
+    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, hp(1.6)) }]}>
+      <TouchableOpacity onPress={onCancel} style={styles.cancelBtn} activeOpacity={0.7}>
+        <Icon name="trash-outline" size={wp(5.6)} color={colors.danger} />
       </TouchableOpacity>
 
       <View style={styles.center}>
         <Animated.View style={[styles.pulse, pulseStyle]}>
-          <LinearGradient colors={[colors.danger, '#FF6584']} style={styles.recordDot}>
-            <Icon name="mic" size={wp(5)} color={colors.white} />
-          </LinearGradient>
+          <View style={styles.recordDot} />
         </Animated.View>
         <Text style={styles.duration}>{formatDuration(duration)}</Text>
-        <Text style={styles.label}>Recording...</Text>
+        <Text style={styles.label}>Recording</Text>
       </View>
 
-      <TouchableOpacity onPress={stopAndSend}>
-        <LinearGradient colors={[colors.primary, colors.primaryLight]} style={styles.sendBtn}>
+      <TouchableOpacity onPress={stopAndSend} activeOpacity={0.85}>
+        <LinearGradient
+          colors={[colors.gradientStart, colors.gradientEnd]}
+          style={styles.sendBtn}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
           <Icon name="send" size={wp(5)} color={colors.white} />
         </LinearGradient>
       </TouchableOpacity>
@@ -97,39 +102,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(2),
-    paddingBottom: hp(4),
+    paddingHorizontal: wp(6),
+    paddingTop: hp(2),
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border
   },
   cancelBtn: {
-    padding: wp(2)
+    width: wp(11),
+    height: wp(11),
+    borderRadius: wp(5.5),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.dangerSoft
   },
   center: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: hp(1)
+    gap: wp(3)
   },
-  pulse: {
-    marginBottom: hp(0.5)
-  },
+  pulse: {},
   recordDot: {
-    width: wp(12),
-    height: wp(12),
-    borderRadius: wp(6),
-    alignItems: 'center',
-    justifyContent: 'center'
+    width: wp(3.5),
+    height: wp(3.5),
+    borderRadius: wp(1.75),
+    backgroundColor: colors.danger
   },
   duration: {
     fontWeight: Bold,
     fontSize: wp(5),
     color: colors.txtDark,
-    letterSpacing: 1
+    letterSpacing: 1,
+    minWidth: wp(16)
   },
   label: {
-    fontWeight: Regular,
-    fontSize: wp(3),
+    fontWeight: Medium,
+    fontSize: wp(3.2),
     color: colors.txtSecondary
   },
   sendBtn: {
@@ -137,6 +145,11 @@ const styles = StyleSheet.create({
     height: wp(12),
     borderRadius: wp(6),
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 5
   }
 });

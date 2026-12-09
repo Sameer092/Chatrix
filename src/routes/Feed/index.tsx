@@ -6,7 +6,7 @@ import { connect } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold } from '@fonts';
+import { Bold, SemiBold, Regular, ExtraBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { EmptyState } from '@components/common';
 import PostCard from '@components/PostCard';
@@ -59,16 +59,19 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Chatrix</Text>
+        <View style={styles.headerLeft}>
+          <Text style={styles.title}>Chatrix</Text>
+          <Text style={styles.subtitle}>Latest from your world</Text>
+        </View>
         <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('CreatePost')}>
           <LinearGradient
-            colors={[colors.primary, '#FF6584']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+            end={{ x: 1, y: 1 }}
             style={styles.postBtn}
           >
             <Icon name="add" size={wp(5)} color={colors.white} />
-            <Text style={styles.postBtnText}>Post</Text>
+            <Text style={styles.postBtnText}>New Post</Text>
           </LinearGradient>
         </TouchableOpacity>
       </View>
@@ -111,26 +114,38 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(1.4),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border
+    paddingBottom: hp(1.6)
+  },
+  headerLeft: {
+    flex: 1
   },
   title: {
-    fontWeight: Bold,
+    fontWeight: ExtraBold,
     fontSize: wp(7),
     color: colors.txtDark,
-    letterSpacing: -0.5
+    letterSpacing: -0.6
+  },
+  subtitle: {
+    fontWeight: Regular,
+    fontSize: wp(3.3),
+    color: colors.txtSecondary,
+    marginTop: hp(0.2)
   },
   postBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(4),
-    paddingVertical: hp(0.9),
+    paddingVertical: hp(1.1),
     borderRadius: wp(6),
-    gap: wp(1.5)
+    gap: wp(1.5),
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4
   },
   postBtnText: {
-    fontWeight: SemiBold,
+    fontWeight: Bold,
     fontSize: wp(3.6),
     color: colors.white
   },

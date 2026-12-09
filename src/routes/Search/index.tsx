@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Bold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
 import { Avatar, EmptyState } from '@components/common';
 import * as UserActions from '@store/Users/actions';
@@ -42,7 +42,7 @@ function Search({ navigation, searchUsers }) {
   const renderUser = ({ item }) => (
     <TouchableOpacity
       style={styles.userRow}
-      activeOpacity={0.7}
+      activeOpacity={0.8}
       onPress={() => navigation.navigate('UserProfile', { userId: item.id })}
     >
       <Avatar uri={item.avatar_url} name={item.name} size={wp(13)} online={isUserOnline(item.is_online, item.last_seen)} />
@@ -51,18 +51,20 @@ function Search({ navigation, searchUsers }) {
         <Text style={styles.username}>@{item.username}</Text>
         {item.bio ? <Text style={styles.bio} numberOfLines={1}>{item.bio}</Text> : null}
       </View>
-      <Icon name="chevron-forward" size={wp(4.5)} color={colors.txtTertiary} />
+      <View style={styles.chevronCircle}>
+        <Icon name="chevron-forward" size={wp(4)} color={colors.txtTertiary} />
+      </View>
     </TouchableOpacity>
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-back" size={wp(6)} color={colors.txtDark} />
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.85}>
+          <Icon name="chevron-back" size={wp(5.6)} color={colors.txtDark} />
         </TouchableOpacity>
         <View style={styles.searchBar}>
-          <Icon name="search-outline" size={wp(4.5)} color={colors.txtTertiary} />
+          <Icon name="search" size={wp(4.6)} color={colors.txtTertiary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search by name or username..."
@@ -75,8 +77,8 @@ function Search({ navigation, searchUsers }) {
             returnKeyType="search"
           />
           {query.length > 0 ? (
-            <TouchableOpacity onPress={() => setQuery('')}>
-              <Icon name="close-circle" size={wp(4.5)} color={colors.txtTertiary} />
+            <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+              <Icon name="close-circle" size={wp(4.8)} color={colors.txtTertiary} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -98,7 +100,10 @@ function Search({ navigation, searchUsers }) {
               <EmptyState icon="search-outline" title="No users found" description={`No results for "${query.trim()}"`} />
             ) : (
               <View style={styles.hint}>
-                <Icon name="people-outline" size={wp(12)} color={colors.txtSecondary} />
+                <View style={styles.hintIconCircle}>
+                  <Icon name="people-outline" size={wp(10)} color={colors.primary} />
+                </View>
+                <Text style={styles.hintTitle}>Find your people</Text>
                 <Text style={styles.hintText}>Search for people by their name or username</Text>
               </View>
             )
@@ -121,10 +126,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: wp(4),
     paddingVertical: hp(1.2),
-    gap: wp(2)
+    gap: wp(2.5)
   },
   backBtn: {
-    width: wp(8),
+    width: wp(11),
+    height: wp(11),
+    borderRadius: wp(5.5),
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -133,17 +143,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.input,
-    borderRadius: wp(3.5),
-    borderWidth: 1.5,
+    borderRadius: wp(6),
+    borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: wp(3.5),
-    height: hp(6),
+    paddingHorizontal: wp(4),
+    height: hp(6.2),
     gap: wp(2.5)
   },
   searchInput: {
     flex: 1,
     fontWeight: Regular,
-    fontSize: wp(3.8),
+    fontSize: wp(3.9),
     color: colors.txtDark,
     paddingVertical: 0
   },
@@ -154,16 +164,21 @@ const styles = StyleSheet.create({
   },
   list: {
     flexGrow: 1,
+    paddingHorizontal: wp(4),
+    paddingTop: hp(1),
     paddingBottom: hp(4)
   },
   userRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(1.5),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.4),
+    marginBottom: hp(1.2),
     gap: wp(3.5),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border
+    backgroundColor: colors.surface,
+    borderRadius: wp(4),
+    borderWidth: 1,
+    borderColor: colors.border
   },
   userInfo: {
     flex: 1
@@ -174,9 +189,9 @@ const styles = StyleSheet.create({
     color: colors.txtDark
   },
   username: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3.3),
-    color: colors.txtSecondary,
+    color: colors.primary,
     marginTop: 2
   },
   bio: {
@@ -184,6 +199,14 @@ const styles = StyleSheet.create({
     fontSize: wp(3),
     color: colors.txtTertiary,
     marginTop: 3
+  },
+  chevronCircle: {
+    width: wp(8),
+    height: wp(8),
+    borderRadius: wp(4),
+    backgroundColor: colors.input,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   hint: {
     flex: 1,
@@ -193,9 +216,23 @@ const styles = StyleSheet.create({
     marginTop: hp(8),
     gap: hp(1.5)
   },
+  hintIconCircle: {
+    width: wp(22),
+    height: wp(22),
+    borderRadius: wp(11),
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: hp(1)
+  },
+  hintTitle: {
+    fontWeight: Bold,
+    fontSize: wp(4.6),
+    color: colors.txtDark
+  },
   hintText: {
     fontWeight: Regular,
-    fontSize: wp(3.8),
+    fontSize: wp(3.7),
     color: colors.txtSecondary,
     textAlign: 'center',
     lineHeight: hp(2.8)

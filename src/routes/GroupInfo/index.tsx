@@ -133,11 +133,11 @@ function GroupInfo({ navigation, route, user, getGroup, getGroupMembers, updateG
       />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.topSection}>
-          <TouchableOpacity disabled={!editing} onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarWrap}>
+          <TouchableOpacity disabled={!editing} onPress={pickAvatar} activeOpacity={0.85} style={styles.avatarWrap}>
             {avatarUri || (group && group.avatar_url) ? (
               <Image source={{ uri: avatarUri || (group && group.avatar_url) }} style={styles.avatar} contentFit="cover" />
             ) : (
-              <LinearGradient colors={[colors.primary, colors.secondary]} style={styles.avatar}>
+              <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
                 <Text style={styles.avatarLetter}>{group && group.name ? group.name[0].toUpperCase() : 'G'}</Text>
               </LinearGradient>
             )}
@@ -159,7 +159,10 @@ function GroupInfo({ navigation, route, user, getGroup, getGroupMembers, updateG
           ) : (
             <Text style={styles.groupName}>{group && group.name}</Text>
           )}
-          <Text style={styles.memberCount}>{(group && group.member_count) || members.length} members</Text>
+          <View style={styles.memberCountPill}>
+            <Icon name="people" size={wp(3.4)} color={colors.primaryLight} />
+            <Text style={styles.memberCount}>{(group && group.member_count) || members.length} members</Text>
+          </View>
         </View>
 
         <Text style={styles.sectionLabel}>DESCRIPTION</Text>
@@ -294,37 +297,43 @@ const styles = StyleSheet.create({
   },
   avatarWrap: {
     position: 'relative',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
+    elevation: 8,
   },
   avatar: {
-    width: wp(24),
-    height: wp(24),
-    borderRadius: wp(12),
+    width: wp(28),
+    height: wp(28),
+    borderRadius: wp(14),
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarLetter: {
     fontWeight: Bold,
-    fontSize: wp(10),
+    fontSize: wp(11),
     color: colors.white,
   },
   avatarBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: wp(7),
-    height: wp(7),
-    borderRadius: wp(3.5),
+    width: wp(8),
+    height: wp(8),
+    borderRadius: wp(4),
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.background,
   },
   groupName: {
     fontWeight: Bold,
-    fontSize: wp(5.5),
+    fontSize: wp(6),
     color: colors.txtDark,
-    marginTop: hp(1.6),
+    marginTop: hp(1.8),
+    letterSpacing: -0.3,
   },
   nameInput: {
     fontWeight: SemiBold,
@@ -338,11 +347,22 @@ const styles = StyleSheet.create({
     minWidth: wp(55),
     textAlign: 'center',
   },
+  memberCountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.4),
+    marginTop: hp(1),
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(0.5),
+    borderRadius: wp(5),
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
   memberCount: {
-    fontWeight: Regular,
-    fontSize: wp(3.6),
-    color: colors.txtSecondary,
-    marginTop: hp(0.8),
+    fontWeight: SemiBold,
+    fontSize: wp(3.3),
+    color: colors.primaryLight,
   },
   sectionLabel: {
     fontWeight: SemiBold,
@@ -359,11 +379,18 @@ const styles = StyleSheet.create({
     color: colors.txtSecondary,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: wp(4),
+    backgroundColor: colors.card,
+    borderRadius: wp(4.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     marginHorizontal: wp(5),
     marginBottom: hp(2),
     paddingHorizontal: wp(4),
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 2,
   },
   descInput: {
     fontWeight: Regular,
@@ -424,16 +451,17 @@ const styles = StyleSheet.create({
   },
   badge: {
     backgroundColor: colors.primarySoft,
-    paddingHorizontal: wp(2),
+    paddingHorizontal: wp(2.4),
     paddingVertical: hp(0.4),
-    borderRadius: wp(2),
+    borderRadius: wp(2.2),
     borderWidth: 1,
     borderColor: colors.primary,
   },
   badgeText: {
     fontWeight: SemiBold,
     fontSize: wp(2.7),
-    color: colors.primary,
+    color: colors.primaryLight,
+    letterSpacing: 0.3,
   },
   removeBtn: {
     marginLeft: wp(2),

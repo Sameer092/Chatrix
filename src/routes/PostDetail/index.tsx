@@ -14,39 +14,48 @@ import {
   Share,
   StyleSheet,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import { Image } from 'expo-image';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular, ExtraBold } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
 import { Header, Avatar } from '@components/common';
 import CommentItem from '@components/CommentItem';
 import * as PostActions from '@store/Posts/actions';
 import * as NotifActions from '@store/Notifications/actions';
 
-const SCREEN_W = Dimensions.get('window').width;
-const IMG_W = SCREEN_W - wp(8);
-
 function Carousel({ images }) {
   const [index, setIndex] = useState(0);
+  const [width, setWidth] = useState(0);
+
   if (images.length === 1) {
     return <Image source={{ uri: images[0] }} style={styles.singleImage} contentFit="cover" cachePolicy="memory-disk" />;
   }
+
   return (
-    <View style={styles.carousel}>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / IMG_W))}
-      >
-        {images.map((uri, i) => (
-          <Image key={i} source={{ uri }} style={styles.carouselImage} contentFit="cover" cachePolicy="memory-disk" />
-        ))}
-      </ScrollView>
+    <View style={styles.carousel} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          disableIntervalMomentum
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
+          {images.map((uri, i) => (
+            <Image
+              key={i}
+              source={{ uri }}
+              style={[styles.carouselImage, { width }]}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       <View style={styles.counter}>
         <Text style={styles.counterText}>{index + 1}/{images.length}</Text>
       </View>
@@ -61,6 +70,7 @@ function Carousel({ images }) {
 
 const Composer = React.memo(function Composer({ onSend, replyName, onCancelReply, posting }) {
   const [text, setText] = useState('');
+  const insets = useSafeAreaInsets();
   const submit = () => {
     const value = text.trim();
     if (!value) return;
@@ -68,7 +78,7 @@ const Composer = React.memo(function Composer({ onSend, replyName, onCancelReply
     onSend(value);
   };
   return (
-    <View style={styles.composerWrap}>
+    <View style={[styles.composerWrap, { paddingBottom: Math.max(insets.bottom, hp(1.2)) }]}>
       {replyName ? (
         <View style={styles.replyBar}>
           <View style={styles.replyAccent} />
@@ -129,6 +139,7 @@ function PostDetail({
   const [reply, setReply] = useState(null);
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState('');
+  const [expanded, setExpanded] = useState({});
   const carouselKey = useRef(0);
 
   const load = useCallback(() => {
@@ -163,12 +174,14 @@ function PostDetail({
 
   const submitComment = async (content) => {
     if (!user) return;
+    const parentId = reply ? reply.parentId : null;
     setPosting(true);
     try {
-      await addComment(postId, user.id, content, reply ? reply.parentId : null);
+      await addComment(postId, user.id, content, parentId);
       if (post && post.user_id !== user.id) {
         createNotification({ userId: post.user_id, actorId: user.id, type: 'comment', entityId: postId, entityType: 'post' });
       }
+      if (parentId) setExpanded((prev) => ({ ...prev, [parentId]: true }));
       setReply(null);
       getComments(postId).then(setComments);
       getPost(postId).then((p) => p && setPost(p));
@@ -220,7 +233,6 @@ function PostDetail({
     getPost(postId).then((p) => p && setPost(p));
   };
 
-  const threaded = [];
   const tops = comments.filter((c) => !c.parent_id);
   const repliesOf = {};
   comments.forEach((c) => {
@@ -229,10 +241,38 @@ function PostDetail({
       repliesOf[c.parent_id].push(c);
     }
   });
-  tops.forEach((t) => {
-    threaded.push({ comment: t, isReply: false });
-    (repliesOf[t.id] || []).forEach((r) => threaded.push({ comment: r, isReply: true }));
-  });
+
+  const toggleReplies = (id) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const renderTop = ({ item }) => {
+    const replies = repliesOf[item.id] || [];
+    const open = expanded[item.id];
+    return (
+      <View>
+        <CommentItem comment={item} onReply={(parentId, name) => setReply({ parentId, name })} onDelete={removeComment} />
+        {replies.length > 0 ? (
+          <TouchableOpacity style={styles.repliesToggle} onPress={() => toggleReplies(item.id)} activeOpacity={0.7}>
+            <View style={styles.repliesLine} />
+            <Text style={styles.repliesToggleText}>
+              {open ? 'Hide replies' : `View ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}
+            </Text>
+            <Icon name={open ? 'chevron-up' : 'chevron-down'} size={wp(3.4)} color={colors.primary} />
+          </TouchableOpacity>
+        ) : null}
+        {open
+          ? replies.map((r) => (
+              <CommentItem
+                key={r.id}
+                comment={r}
+                isReply
+                onReply={(parentId, name) => setReply({ parentId, name })}
+                onDelete={removeComment}
+              />
+            ))
+          : null}
+      </View>
+    );
+  };
 
   if (missing) {
     return (
@@ -267,7 +307,7 @@ function PostDetail({
       {post && post.image_urls && post.image_urls.length > 0 ? <Carousel key={carouselKey.current} images={post.image_urls} /> : null}
 
       <View style={styles.metaRow}>
-        <TouchableOpacity style={styles.metaItem} onPress={toggleLike}>
+        <TouchableOpacity style={[styles.metaItem, liked && styles.metaItemLiked]} onPress={toggleLike} activeOpacity={0.7}>
           <Icon name={liked ? 'heart' : 'heart-outline'} size={wp(5)} color={liked ? colors.danger : colors.txtSecondary} />
           <Text style={[styles.metaText, liked && { color: colors.danger }]}>{post ? post.likes_count : 0}</Text>
         </TouchableOpacity>
@@ -277,7 +317,12 @@ function PostDetail({
         </View>
       </View>
 
-      <Text style={styles.commentsHeading}>Comments</Text>
+      <View style={styles.commentsHeadingRow}>
+        <Text style={styles.commentsHeading}>Comments</Text>
+        <View style={styles.commentsBadge}>
+          <Text style={styles.commentsBadgeText}>{post ? post.comments_count : 0}</Text>
+        </View>
+      </View>
     </View>
   );
 
@@ -294,16 +339,9 @@ function PostDetail({
           }
         />
         <FlatList
-          data={threaded}
-          keyExtractor={(item) => item.comment.id}
-          renderItem={({ item }) => (
-            <CommentItem
-              comment={item.comment}
-              isReply={item.isReply}
-              onReply={(parentId, name) => setReply({ parentId, name })}
-              onDelete={removeComment}
-            />
-          )}
+          data={tops}
+          keyExtractor={(item) => item.id}
+          renderItem={renderTop}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={<Text style={styles.empty}>No comments yet. Be the first!</Text>}
           contentContainerStyle={styles.list}
@@ -353,8 +391,17 @@ const styles = StyleSheet.create({
   },
   postCard: {
     backgroundColor: colors.card,
-    padding: wp(4),
+    margin: wp(4),
     marginBottom: hp(1),
+    padding: wp(4),
+    borderRadius: wp(4.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   authorRow: {
     flexDirection: 'row',
@@ -362,11 +409,13 @@ const styles = StyleSheet.create({
   },
   authorInfo: {
     marginLeft: wp(3),
+    flex: 1,
   },
   authorName: {
     fontWeight: Bold,
-    fontSize: wp(3.9),
+    fontSize: wp(4),
     color: colors.txtDark,
+    letterSpacing: -0.2,
   },
   username: {
     fontWeight: Regular,
@@ -389,11 +438,11 @@ const styles = StyleSheet.create({
   },
   carousel: {
     marginTop: hp(1.6),
+    borderRadius: wp(3.5),
+    overflow: 'hidden',
   },
   carouselImage: {
-    width: IMG_W,
     height: hp(36),
-    borderRadius: wp(3.5),
   },
   counter: {
     position: 'absolute',
@@ -427,7 +476,7 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    gap: wp(6),
+    gap: wp(3),
     paddingTop: hp(1.6),
     marginTop: hp(1.6),
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -436,18 +485,45 @@ const styles = StyleSheet.create({
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(1.5),
+    gap: wp(1.8),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5),
+    backgroundColor: colors.surface,
+  },
+  metaItemLiked: {
+    backgroundColor: colors.dangerSoft,
   },
   metaText: {
     fontWeight: SemiBold,
     fontSize: wp(3.6),
     color: colors.txtSecondary,
   },
+  commentsHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2),
+    marginTop: hp(2.4),
+  },
   commentsHeading: {
-    fontWeight: Bold,
-    fontSize: wp(4.2),
+    fontWeight: ExtraBold,
+    fontSize: wp(4.4),
     color: colors.txtDark,
-    marginTop: hp(2.2),
+    letterSpacing: -0.3,
+  },
+  commentsBadge: {
+    minWidth: wp(6),
+    paddingHorizontal: wp(2),
+    paddingVertical: hp(0.2),
+    borderRadius: wp(3),
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  commentsBadgeText: {
+    fontWeight: Bold,
+    fontSize: wp(3),
+    color: colors.primary,
   },
   empty: {
     textAlign: 'center',
@@ -455,6 +531,25 @@ const styles = StyleSheet.create({
     fontSize: wp(3.5),
     color: colors.txtSecondary,
     marginTop: hp(3),
+    paddingHorizontal: wp(8),
+  },
+  repliesToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2),
+    paddingLeft: wp(16),
+    paddingBottom: hp(1.2),
+    marginTop: -hp(0.4),
+  },
+  repliesLine: {
+    width: wp(6),
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  repliesToggleText: {
+    fontWeight: SemiBold,
+    fontSize: wp(3.2),
+    color: colors.primary,
   },
   composerWrap: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -495,6 +590,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.input,
     borderRadius: wp(5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     paddingHorizontal: wp(4),
     paddingVertical: hp(1.2),
     fontWeight: Regular,
@@ -509,6 +606,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   sendBtnDisabled: {
     opacity: 0.5,

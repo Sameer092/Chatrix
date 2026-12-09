@@ -42,12 +42,15 @@ function Settings({ navigation, user, signOut }) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Header title="Settings" onBack={() => navigation.goBack()} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: hp(4) }}>
-        <TouchableOpacity style={styles.profileCard} onPress={() => navigation.navigate('EditProfile')}>
-          <Avatar uri={user && user.avatar_url} name={user && user.name} size={wp(15)} />
+        <TouchableOpacity style={styles.profileCard} onPress={() => navigation.navigate('EditProfile')} activeOpacity={0.9}>
+          <Avatar uri={user && user.avatar_url} name={user && user.name} size={wp(15)} borderColor={colors.primary} borderWidth={2.5} />
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>{user && user.name}</Text>
             <Text style={styles.profileUsername}>@{user && user.username}</Text>
-            <Text style={styles.editLink}>Edit Profile</Text>
+            <View style={styles.editPill}>
+              <Icon name="create-outline" size={wp(3.4)} color={colors.primary} />
+              <Text style={styles.editLink}>Edit Profile</Text>
+            </View>
           </View>
           <Icon name="chevron-forward" size={wp(4.5)} color={colors.txtTertiary} />
         </TouchableOpacity>
@@ -81,6 +84,7 @@ function Settings({ navigation, user, signOut }) {
                 <Icon name="log-out-outline" size={wp(5)} color={colors.danger} />
               </View>
               <Text style={styles.labelDanger}>Sign Out</Text>
+              <Icon name="chevron-forward" size={wp(4.5)} color={colors.danger} />
             </TouchableOpacity>
           </View>
         </View>
@@ -103,8 +107,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     margin: wp(4),
     padding: wp(4),
-    borderRadius: wp(4.5),
+    borderRadius: wp(5),
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     gap: wp(4)
   },
   profileInfo: {
@@ -112,42 +118,54 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontWeight: Bold,
-    fontSize: wp(4.5),
+    fontSize: wp(4.7),
     color: colors.txtDark
   },
   profileUsername: {
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3.3),
     color: colors.txtSecondary,
     marginTop: 2
   },
+  editPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: wp(1.2),
+    marginTop: hp(0.9),
+    paddingHorizontal: wp(2.5),
+    paddingVertical: hp(0.5),
+    borderRadius: wp(4),
+    backgroundColor: colors.primarySoft
+  },
   editLink: {
     fontWeight: SemiBold,
-    fontSize: wp(3.3),
-    color: colors.primary,
-    marginTop: hp(0.7)
+    fontSize: wp(3.2),
+    color: colors.primary
   },
   section: {
-    marginBottom: hp(1.5)
+    marginBottom: hp(1.8)
   },
   sectionTitle: {
     fontWeight: Bold,
     fontSize: wp(3),
-    letterSpacing: 1,
-    color: colors.txtSecondary,
+    letterSpacing: 1.5,
+    color: colors.txtTertiary,
     paddingHorizontal: wp(6),
     paddingBottom: hp(1)
   },
   card: {
     marginHorizontal: wp(4),
-    borderRadius: wp(4),
+    borderRadius: wp(4.5),
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden'
   },
   rowItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: wp(4),
+    padding: wp(3.5),
     gap: wp(3.5)
   },
   rowBorder: {
@@ -155,17 +173,17 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border
   },
   iconBox: {
-    width: wp(9.5),
-    height: wp(9.5),
-    borderRadius: wp(2.8),
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(3),
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center'
   },
   iconBoxDanger: {
-    width: wp(9.5),
-    height: wp(9.5),
-    borderRadius: wp(2.8),
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(3),
     backgroundColor: colors.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center'
@@ -184,9 +202,9 @@ const styles = StyleSheet.create({
   },
   version: {
     textAlign: 'center',
-    fontWeight: Regular,
+    fontWeight: Medium,
     fontSize: wp(3.2),
-    color: colors.txtSecondary,
+    color: colors.txtTertiary,
     paddingVertical: hp(3)
   }
 });

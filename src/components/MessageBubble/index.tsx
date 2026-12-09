@@ -233,7 +233,7 @@ function MessageBubble({ message, isMe, showAvatar, showSenderName, onLongPress 
         <TouchableOpacity activeOpacity={onLongPress ? 0.85 : 1} onLongPress={onLongPress} delayLongPress={250} disabled={!onLongPress}>
           {isMe ? (
             <LinearGradient
-              colors={[colors.primary, colors.primaryLight]}
+              colors={[colors.gradientStart, colors.gradientEnd]}
               style={[styles.bubble, styles.bubbleMe, isImage && styles.bubbleImage]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -284,24 +284,32 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end'
   },
   bubble: {
-    borderRadius: wp(4.5),
-    padding: wp(3),
-    maxWidth: wp(70)
+    borderRadius: wp(5),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: wp(2.6),
+    maxWidth: wp(75)
   },
   bubbleImage: {
-    padding: wp(1)
+    padding: wp(1.2)
   },
   bubbleMe: {
-    borderBottomRightRadius: wp(1)
+    borderBottomRightRadius: wp(1.5),
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 2
   },
   bubbleOther: {
-    borderBottomLeftRadius: wp(1),
-    backgroundColor: colors.surface
+    borderBottomLeftRadius: wp(1.5),
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border
   },
   textContent: {
     fontWeight: Regular,
-    fontSize: wp(3.8),
-    lineHeight: hp(2.8),
+    fontSize: wp(3.9),
+    lineHeight: hp(2.9),
     color: colors.txtDark
   },
   replyQuote: {
@@ -330,13 +338,16 @@ const styles = StyleSheet.create({
     fontWeight: Regular,
     fontSize: wp(2.7),
     marginTop: hp(0.5),
+    marginHorizontal: wp(1),
     color: colors.txtTertiary
   },
   sharedCard: {
-    width: wp(60),
-    borderRadius: wp(3.5),
+    width: wp(62),
+    borderRadius: wp(4),
     overflow: 'hidden',
-    backgroundColor: colors.input
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border
   },
   sharedHeader: {
     flexDirection: 'row',
@@ -393,11 +404,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: wp(2),
-    paddingHorizontal: wp(3),
-    paddingVertical: hp(1),
-    borderRadius: wp(4),
-    borderWidth: 1,
-    borderColor: colors.border
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.1),
+    borderRadius: wp(5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
   deletedText: {
     fontWeight: Regular,
@@ -406,9 +418,9 @@ const styles = StyleSheet.create({
     fontStyle: 'italic'
   },
   imageContent: {
-    width: wp(50),
-    height: wp(50),
-    borderRadius: wp(3.5)
+    width: wp(58),
+    height: wp(58),
+    borderRadius: wp(4)
   },
   voiceNote: {
     flexDirection: 'row',
@@ -443,7 +455,7 @@ const styles = StyleSheet.create({
   fileIcon: {
     width: wp(10),
     height: wp(10),
-    borderRadius: wp(2.5),
+    borderRadius: wp(3),
     alignItems: 'center',
     justifyContent: 'center'
   },

@@ -5,7 +5,7 @@ import { connect } from 'react-redux';
 import { showMessage } from 'react-native-flash-message';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, SemiBold, Medium, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular, ExtraBold } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
 import { encodeSharedPost } from '@utils/messageContent';
 import { Header, Avatar } from '@components/common';
@@ -145,7 +145,7 @@ function SharePost({ navigation, route, user, getFriends, getOrCreateConversatio
           {selected.map((u) => (
             <TouchableOpacity key={u.id} style={styles.chip} onPress={() => toggle(u)}>
               <Text style={styles.chipText}>{u.username}</Text>
-              <Icon name="close" size={wp(3.4)} color={colors.white} />
+              <Icon name="close" size={wp(3.4)} color={colors.primary} />
             </TouchableOpacity>
           ))}
         </View>
@@ -197,8 +197,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: wp(2.5),
     backgroundColor: colors.input,
-    borderRadius: wp(3.5),
-    paddingHorizontal: wp(3.5),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: wp(4),
+    paddingHorizontal: wp(4),
     paddingVertical: hp(1.4)
   },
   searchInput: {
@@ -219,7 +221,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(1.5),
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.primary,
     paddingHorizontal: wp(3),
     paddingVertical: hp(0.7),
     borderRadius: wp(4)
@@ -227,28 +231,33 @@ const styles = StyleSheet.create({
   chipText: {
     fontWeight: SemiBold,
     fontSize: wp(3.2),
-    color: colors.white
+    color: colors.primary
   },
   sectionLabel: {
-    fontWeight: Bold,
+    fontWeight: ExtraBold,
     fontSize: wp(3),
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     color: colors.txtSecondary,
     paddingHorizontal: wp(5),
     marginTop: hp(2.2),
     marginBottom: hp(0.8)
   },
   list: {
-    paddingBottom: hp(5)
+    paddingBottom: hp(5),
+    paddingTop: hp(0.5)
   },
   userRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(1.4),
+    marginHorizontal: wp(4),
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.2),
+    marginBottom: hp(1),
     gap: wp(3.5),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border
+    backgroundColor: colors.card,
+    borderRadius: wp(4),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border
   },
   userInfo: {
     flex: 1
