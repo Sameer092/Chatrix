@@ -1,6 +1,7 @@
 import { supabase } from '@library/supabase';
 
 const LIMIT = 10;
+export const FEED_PAGE_SIZE = LIMIT;
 
 export async function getFeed(page = 0) {
   const { data, error } = await supabase
