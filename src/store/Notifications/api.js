@@ -35,13 +35,21 @@ export async function markAllAsRead(userId) {
 
 export async function createNotification({ userId, actorId, type, entityId, entityType }) {
   if (userId === actorId) return;
-  await supabase.from('notifications').insert({
+  const row = {
     user_id: userId,
     actor_id: actorId,
     type,
     entity_id: entityId || null,
     entity_type: entityType || null,
-  });
+  };
+  const { data, error } = await supabase.from('notifications').insert(row).select('id').single();
+  // Reading the row back needs migration 009; without it, still create the notification.
+  if (error) await supabase.from('notifications').insert(row);
+
+  // Ask the server to push it to the recipient's device. Never blocks or fails the action.
+  if (data && data.id) {
+    supabase.functions.invoke('send-notification', { body: { notification_id: data.id } }).catch(() => {});
+  }
 }
 
 export async function registerForPush() {
@@ -62,13 +70,15 @@ export async function registerForPush() {
       name: 'default',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#6C63FF',
+      lightColor: '#10B981',
     });
   }
 
-  const token = await Notifications.getExpoPushTokenAsync({
-    projectId: process.env.EXPO_PUBLIC_PROJECT_ID,
-  });
+  // Expo push tokens need an EAS project id; without one push is simply off.
+  const projectId = process.env.EXPO_PUBLIC_PROJECT_ID;
+  if (!projectId) return null;
+
+  const token = await Notifications.getExpoPushTokenAsync({ projectId });
 
   return token.data;
 }
