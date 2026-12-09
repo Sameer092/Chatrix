@@ -19,15 +19,19 @@ Chatrix targets iOS and Android. Supabase provides authentication, the Postgres 
 
 ## ✨ Features
 
-- **Authentication** — email/password sign up and sign in, forgot/reset password by deep link, username availability check, animated splash and onboarding
-- **Social feed** — posts with multiple images, optimistic likes, comments with replies, pull to refresh, share a post into a chat
+- **Authentication** — email/password sign up and sign in, username availability check, animated splash and onboarding
+- **Password reset** — the reset email links back into the app, which opens a Set New Password screen; an unfinished reset resumes after a restart
+- **Social feed** — posts with multiple images, optimistic likes, comments with replies, pull to refresh, loads older posts as you scroll, share a post into a chat
 - **Real-time messaging** — 1:1 chats over Supabase Realtime, typing indicators, read tracking with unread counts, online / last-seen status, edit and delete
 - **Message types** — text, images, voice notes and file attachments
 - **Group chat** — create groups, admin and member roles, add or remove members, group info and management
 - **Friends** — send, accept and reject requests, unfriend
 - **User search** — search by name or username through a Postgres function, with a 400 ms debounce
 - **Profiles** — bio, avatar and cover photo
-- **Notifications** — in-app feed with unread badges and mark-all-read, plus Expo push token registration
+- **Notifications** — in-app feed with unread badges and mark-all-read; push delivery is wired but needs setup (see Push notifications)
+- **Safety** — block and unblock users, report users and posts, blocked-users list
+- **Account** — delete your account and all its data from Settings; in-app Help, Privacy Policy and Terms
+- **Loading states** — every data screen shows a spinner on first load instead of an empty state
 
 ---
 
@@ -36,7 +40,7 @@ Chatrix targets iOS and Android. Supabase provides authentication, the Postgres 
 | Category | Technology |
 |---|---|
 | Framework | React Native 0.76.9 + Expo SDK 52 |
-| Language | JavaScript (files use `.tsx`/`.ts`, type-checking is not enforced) |
+| Language | JavaScript in `.tsx`/`.ts` files. `tsconfig.json` sets `noCheck`, so `npm run typecheck` only catches syntax errors |
 | State | Redux + Redux Thunk + Redux Persist + Immutable.js |
 | Navigation | React Navigation 6 (Native Stack + Bottom Tabs) |
 | Forms | Formik + Yup |
@@ -56,25 +60,25 @@ Chatrix/
 ├── index.ts                 # Entry
 ├── babel.config.js          # Module-resolver aliases
 ├── supabase/
-│   ├── migrations/          # 001–007: schema, RLS, functions/triggers, fixes
+│   ├── migrations/          # 001–009: schema, RLS, functions/triggers, fixes, access hardening, privacy/moderation
 │   ├── functions/           # send-notification edge function
 │   └── seed.sql             # Development seed data
 └── src/
     ├── colors.ts            # Color palette
     ├── fonts.ts             # Font weights
-    ├── config/constant.ts   # Env keys, page sizes, storage buckets
-    ├── library/             # supabase client, storage uploads
-    ├── utils/               # wp, hp, formatters, message helpers
+    ├── config/              # constant.ts (env keys, page sizes, buckets), legal.ts (Help/Privacy/Terms text)
+    ├── library/             # supabase client, secure session storage, storage uploads + signed URLs
+    ├── utils/               # wp, hp, formatters, message helpers, error + moderation helpers
     ├── components/
-    │   ├── common/          # Avatar, Button, Header, Loader, Skeleton, TextField…
+    │   ├── common/          # Avatar, Button, Header, Loader, ListLoader, ErrorBoundary, TextField…
     │   └── …                # MessageBubble, MessageInput, VoiceRecorder, PostCard, CommentsSheet…
     ├── store/               # Redux: index, reducers + one folder per domain
     │   └── Auth · Chat · Friends · Groups · Notifications · Posts · Users · Common · Loader
     ├── stacks/              # Navigators: index (Main), AuthStack, AppStack, MainTabs
     └── routes/              # Screens (folder + index.tsx)
-        └── Auth · Feed · PostDetail · CreatePost · SharePost · ChatList · Chat · Groups ·
+        └── Auth (Login, Register, ForgotPassword, ResetPassword…) · Feed · PostDetail · CreatePost · SharePost · ChatList · Chat · Groups ·
             GroupChat · GroupInfo · CreateGroup · Friends · Search · Notifications ·
-            Profile · UserProfile · EditProfile · ImageViewer · Settings
+            Profile · UserProfile · EditProfile · ImageViewer · Settings · BlockedUsers · Legal
 ```
 
 ### Path aliases
@@ -96,11 +100,16 @@ Chatrix/
 ### Installation & Run
 ```bash
 cd Chatrix
-npm install
+yarn install
 cp .env.example .env        # add your Supabase URL + anon key
 npx expo start
 ```
+
+Other scripts: `yarn lint` (ESLint), `yarn test` (Jest), `yarn typecheck` (syntax only). GitHub Actions runs all three on every push and pull request.
+
 Press `i` for iOS, `a` for Android, or scan the QR code with Expo Go.
+
+To test password reset in Expo Go, start with `npx expo start --localhost` (simulator) or `npx expo start --tunnel` (real device). Supabase refuses to redirect to a LAN IP address, which is what the default `exp://192.168.x.x` URL is.
 
 ---
 
