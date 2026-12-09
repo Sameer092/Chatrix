@@ -27,6 +27,7 @@ import { supabase, removeChannel } from '@library/supabase';
 import { subscribeToMessages, subscribeToTyping, broadcastTyping } from '@store/Chat/api';
 import * as ChatActions from '@store/Chat/actions';
 import * as UserActions from '@store/Users/actions';
+import { loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...ChatActions, ...UserActions });
@@ -77,7 +78,7 @@ function Chat({
         setFetched(m);
         setHasNext(m.length === PAGE_SIZE);
       })
-      .catch(() => {})
+      .catch(loadFailed)
       .finally(() => setLoading(false));
   }, [conversationId]);
 

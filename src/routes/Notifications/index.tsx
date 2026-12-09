@@ -9,6 +9,7 @@ import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
 import { Avatar, EmptyState, ListLoader } from '@components/common';
 import * as NotificationActions from '@store/Notifications/actions';
+import { loadFailed } from '@utils/errors';
 
 const ICONS = {
   like: 'heart',
@@ -49,7 +50,7 @@ function Notifications({ navigation, user, getNotifications, markAsRead, markAll
 
   useFocusEffect(
     useCallback(() => {
-      if (user) getNotifications(user.id).then(setItems).catch(() => {}).finally(() => setLoading(false));
+      if (user) getNotifications(user.id).then(setItems).catch(loadFailed).finally(() => setLoading(false));
     }, [user]),
   );
 

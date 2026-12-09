@@ -10,6 +10,7 @@ import { wp, hp, isUserOnline } from '@utils/utilities';
 import { Header, Avatar, EmptyState, ListLoader } from '@components/common';
 import * as FriendActions from '@store/Friends/actions';
 import * as NotificationActions from '@store/Notifications/actions';
+import { loadFailed } from '@utils/errors';
 
 const TABS = ['friends', 'requests'];
 
@@ -34,7 +35,7 @@ function Friends({
   const load = useCallback(() => {
     if (!user) return;
     Promise.all([
-      getFriends(user.id).then(setFriends).catch(() => {}),
+      getFriends(user.id).then(setFriends).catch(loadFailed),
       getFriendRequests(user.id).then(setRequests).catch(() => {}),
     ]).finally(() => setLoading(false));
   }, [user]);

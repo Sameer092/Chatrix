@@ -11,6 +11,7 @@ import { wp, hp } from '@utils/utilities';
 import { EmptyState, ListLoader } from '@components/common';
 import GroupItem from '@components/GroupItem';
 import * as GroupActions from '@store/Groups/actions';
+import { loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...GroupActions });
@@ -21,7 +22,7 @@ function Groups({ navigation, user, getUserGroups }) {
 
   useFocusEffect(
     useCallback(() => {
-      if (user) getUserGroups(user.id).then(setGroups).catch(() => {}).finally(() => setLoading(false));
+      if (user) getUserGroups(user.id).then(setGroups).catch(loadFailed).finally(() => setLoading(false));
     }, [user]),
   );
 

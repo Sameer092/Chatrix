@@ -17,6 +17,7 @@ import * as GroupActions from '@store/Groups/actions';
 import * as FriendActions from '@store/Friends/actions';
 import { createNotification } from '@store/Notifications/actions';
 import { showHUD, hideHUD } from '@store/Loader/actions';
+import { actionFailed, loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...GroupActions, ...FriendActions, createNotification, showHUD, hideHUD });
@@ -39,7 +40,7 @@ function GroupInfo({ navigation, route, user, getGroup, getGroupMembers, updateG
       setGroup(g);
       setName(g.name);
       setDescription(g.description || '');
-    }).catch(() => {});
+    }).catch(loadFailed);
     getGroupMembers(groupId).then(setMembers).catch(() => {});
   }, [user, groupId]);
 
@@ -76,14 +77,14 @@ function GroupInfo({ navigation, route, user, getGroup, getGroupMembers, updateG
   const onRemove = (p) => {
     Alert.alert('Remove member', `Remove ${p.name} from the group?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeMember(groupId, p.id).then(load).catch(() => {}) },
+      { text: 'Remove', style: 'destructive', onPress: () => removeMember(groupId, p.id).then(load).catch(actionFailed('Could not remove this member')) },
     ]);
   };
 
   const onLeave = () => {
     Alert.alert('Leave Group', `Leave "${group && group.name}"?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => leaveGroup(groupId, user.id).then(() => navigation.navigate('Main')).catch(() => {}) },
+      { text: 'Leave', style: 'destructive', onPress: () => leaveGroup(groupId, user.id).then(() => navigation.navigate('Main')).catch(actionFailed('Could not leave the group')) },
     ]);
   };
 
