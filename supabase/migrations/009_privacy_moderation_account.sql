@@ -209,6 +209,29 @@ CREATE POLICY "Users can view their own reports"
   ON public.reports FOR SELECT
   USING (auth.uid() = reporter_id);
 
+-- ============================================
+-- 6. ACCOUNT DELETION
+-- Deleting the auth user cascades to the profile and, through it, to posts,
+-- comments, likes, messages, friendships, memberships and notifications.
+-- Uploaded files are removed by the app before it calls this.
+-- ============================================
+CREATE OR REPLACE FUNCTION public.delete_own_account()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+  DELETE FROM auth.users WHERE id = auth.uid();
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.delete_own_account() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_own_account() TO authenticated;
+
 COMMIT;
 
 SELECT 'Chatrix privacy, moderation and account deletion applied' AS message;
