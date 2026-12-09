@@ -17,6 +17,27 @@ Chatrix targets iOS and Android. Supabase provides authentication, the Postgres 
 
 ---
 
+## 📱 Screens
+
+<p align="center">
+  <img src="docs/screens/feed.png" width="24%" alt="Social feed" />
+  <img src="docs/screens/comments.png" width="24%" alt="Comments with replies" />
+  <img src="docs/screens/chat.png" width="24%" alt="Real-time chat" />
+  <img src="docs/screens/groups.png" width="24%" alt="Groups" />
+</p>
+<p align="center">
+  <img src="docs/screens/notifications.png" width="24%" alt="Notifications" />
+  <img src="docs/screens/profile.png" width="24%" alt="Profile" />
+  <img src="docs/screens/settings.png" width="24%" alt="Settings" />
+  <img src="docs/screens/blocked-users.png" width="24%" alt="Blocked users" />
+</p>
+
+<p align="center"><sub>Feed · Comments · Chat · Groups · Notifications · Profile · Settings · Blocked users</sub></p>
+
+These are previews drawn from the app's own layout and colours with demo data, not captures from a device.
+
+---
+
 ## ✨ Features
 
 - **Authentication** — email/password sign up and sign in, username availability check, animated splash and onboarding
