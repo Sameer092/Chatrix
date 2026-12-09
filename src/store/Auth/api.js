@@ -1,3 +1,5 @@
+import * as Linking from 'expo-linking';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@library/supabase';
 
 export async function signIn({ email, password }) {
@@ -19,6 +21,7 @@ export async function signUp({ email, password, username, name }) {
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+  await clearRecoveryPending();
 }
 
 export async function getSession() {
@@ -42,8 +45,54 @@ export async function getCurrentUser() {
 
 export async function forgotPassword(email) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: 'chatrix://reset-password',
+    // chatrix://reset-password in a build, exp://<host>/--/reset-password in Expo Go.
+    redirectTo: Linking.createURL('reset-password'),
   });
+  if (error) throw error;
+}
+
+const RECOVERY_PENDING_KEY = 'chatrix.passwordRecoveryPending';
+
+export async function isRecoveryPending() {
+  return (await AsyncStorage.getItem(RECOVERY_PENDING_KEY)) === '1';
+}
+
+export function clearRecoveryPending() {
+  return AsyncStorage.removeItem(RECOVERY_PENDING_KEY);
+}
+
+function parseAuthParams(url) {
+  const params = {};
+  url.split(/[?#]/).slice(1).forEach((part) => {
+    part.split('&').forEach((pair) => {
+      const [key, value = ''] = pair.split('=');
+      if (key) params[decodeURIComponent(key)] = decodeURIComponent(value.replace(/\+/g, ' '));
+    });
+  });
+  return params;
+}
+
+// Returns true when the link was a password-recovery link and a session was established.
+export async function recoverSessionFromUrl(url) {
+  if (!url) return false;
+  const params = parseAuthParams(url);
+  const isRecovery = params.type === 'recovery' || url.includes('reset-password');
+  if (!isRecovery) return false;
+  if (params.error_description || params.error) {
+    throw new Error(params.error_description || params.error);
+  }
+  if (!params.access_token || !params.refresh_token) return false;
+  const { error } = await supabase.auth.setSession({
+    access_token: params.access_token,
+    refresh_token: params.refresh_token,
+  });
+  if (error) throw error;
+  await AsyncStorage.setItem(RECOVERY_PENDING_KEY, '1');
+  return true;
+}
+
+export async function updatePassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
 }
 

@@ -1,15 +1,18 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, ActivityIndicator, AppState, StyleSheet } from 'react-native';
 import { connect } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
+import * as Linking from 'expo-linking';
+import { showMessage } from 'react-native-flash-message';
 import colors from '@colors';
 import * as AuthActions from '@store/Auth/actions';
 import * as UsersActions from '@store/Users/actions';
 import * as NotificationsActions from '@store/Notifications/actions';
 import * as CommonActions from '@store/Common/actions';
-import { onAuthStateChange } from '@store/Auth/api';
+import { onAuthStateChange, recoverSessionFromUrl, isRecoveryPending, clearRecoveryPending } from '@store/Auth/api';
 import AuthStack from '@stacks/AuthStack';
 import AppStack from '@stacks/AppStack';
+import ResetPassword from '@routes/Auth/ResetPassword';
 
 let connectState = (state) => ({
   user: state.Auth.auth.get('user'),
@@ -22,12 +25,16 @@ let enhancer = connect(connectState, connectProps);
 
 function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineStatus, getUnreadCount, setUnreadCount }) {
   const appState = useRef(AppState.currentState);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const session = await getSession();
+        if (!mounted) return;
+        // Resume an unfinished password reset if the app was reloaded or killed mid-flow.
+        if (session && (await isRecoveryPending())) setRecovering(true);
         if (!mounted) return;
         if (session) await loadCurrentUser();
         else setUser(null);
@@ -42,9 +49,21 @@ function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineS
       else if (session) setTimeout(() => { if (mounted) loadCurrentUser(); }, 0);
     });
 
+    const handleUrl = async (url) => {
+      try {
+        const recovered = await recoverSessionFromUrl(url);
+        if (mounted && recovered) setRecovering(true);
+      } catch (e) {
+        showMessage({ message: e.message || 'Reset link is invalid or has expired', type: 'danger' });
+      }
+    };
+    Linking.getInitialURL().then(handleUrl);
+    const linkSub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+
     return () => {
       mounted = false;
       data.subscription.unsubscribe();
+      linkSub.remove();
     };
   }, []);
 
@@ -75,6 +94,17 @@ function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineS
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
+    );
+  }
+
+  if (recovering) {
+    return (
+      <ResetPassword
+        onDone={() => {
+          clearRecoveryPending();
+          setRecovering(false);
+        }}
+      />
     );
   }
 

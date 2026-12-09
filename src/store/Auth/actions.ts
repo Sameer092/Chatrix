@@ -5,6 +5,7 @@ import {
   getSession as getSessionApi,
   getCurrentUser as getCurrentUserApi,
   forgotPassword as forgotPasswordApi,
+  updatePassword as updatePasswordApi,
 } from './api';
 
 const setUser = (user) => (dispatch) => {
@@ -20,6 +21,8 @@ const signIn = (credentials) => () => signInApi(credentials);
 const signUp = (payload) => () => signUpApi(payload);
 
 const forgotPassword = (email) => () => forgotPasswordApi(email);
+
+const updatePassword = (password) => () => updatePasswordApi(password);
 
 const getSession = () => () => getSessionApi();
 
@@ -45,6 +48,7 @@ export {
   signIn,
   signUp,
   forgotPassword,
+  updatePassword,
   getSession,
   loadCurrentUser,
   updateUser,
