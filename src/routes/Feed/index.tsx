@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, FlatList, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -11,6 +11,8 @@ import { wp, hp } from '@utils/utilities';
 import { EmptyState, ListLoader } from '@components/common';
 import PostCard from '@components/PostCard';
 import * as PostActions from '@store/Posts/actions';
+import { FEED_PAGE_SIZE } from '@store/Posts/api';
+import { loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...PostActions });
@@ -20,9 +22,49 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const [loadingMore, setLoadingMore] = useState(false);
+  const page = useRef(0);
+  const hasMore = useRef(true);
+  const busy = useRef(false);
+
+  // Refreshes the newest page without throwing away older pages already scrolled to.
   const load = useCallback(() => {
-    getFeed(0).then(setPosts).catch(() => {}).finally(() => setLoading(false));
+    getFeed(0)
+      .then((fresh) => {
+        if (fresh.length < FEED_PAGE_SIZE) hasMore.current = false;
+        setPosts((prev) => {
+          if (!fresh.length) return [];
+          const freshIds = new Set(fresh.map((p) => p.id));
+          const oldestFresh = fresh[fresh.length - 1].created_at;
+          // Anything newer than the fresh page's oldest post but missing from it was deleted.
+          const older = prev.filter((p) => !freshIds.has(p.id) && p.created_at < oldestFresh);
+          return [...fresh, ...older];
+        });
+      })
+      .catch(loadFailed)
+      .finally(() => setLoading(false));
   }, [getFeed]);
+
+  const loadMore = () => {
+    if (busy.current || !hasMore.current || !posts.length) return;
+    busy.current = true;
+    setLoadingMore(true);
+    const next = page.current + 1;
+    getFeed(next)
+      .then((batch) => {
+        page.current = next;
+        if (batch.length < FEED_PAGE_SIZE) hasMore.current = false;
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...batch.filter((p) => !seen.has(p.id))];
+        });
+      })
+      .catch(loadFailed)
+      .finally(() => {
+        busy.current = false;
+        setLoadingMore(false);
+      });
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -33,8 +75,12 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
   const onRefresh = () => {
     setRefreshing(true);
     getFeed(0)
-      .then(setPosts)
-      .catch(() => {})
+      .then((fresh) => {
+        page.current = 0;
+        hasMore.current = fresh.length === FEED_PAGE_SIZE;
+        setPosts(fresh);
+      })
+      .catch(loadFailed)
       .finally(() => setRefreshing(false));
   };
 
@@ -80,6 +126,9 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={loadingMore ? <ListLoader style={styles.footerLoader} /> : null}
         renderItem={({ item }) => (
           <PostCard post={item} onLike={() => toggleLike(item)} onDelete={removePost} />
         )}
@@ -109,6 +158,10 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
 export default enhancer(Feed);
 
 const styles = StyleSheet.create({
+  footerLoader: {
+    flex: 0,
+    paddingVertical: hp(3),
+  },
   safe: {
     flex: 1,
     backgroundColor: colors.background
