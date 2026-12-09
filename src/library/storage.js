@@ -42,6 +42,28 @@ export async function uploadFile(bucket, path, uri, contentType) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
+// The messages bucket is private. Messages store the object's public-style URL;
+// this turns it into a short-lived signed URL the current user is allowed to read.
+const MESSAGES_MARKER = `/storage/v1/object/public/${BUCKETS.messages}/`;
+const SIGNED_TTL = 60 * 60;
+const signedCache = new Map();
+
+export async function resolveMessageFileUrl(fileUrl) {
+  if (!fileUrl) return null;
+  const at = fileUrl.indexOf(MESSAGES_MARKER);
+  if (at === -1) return fileUrl;
+
+  const path = decodeURI(fileUrl.slice(at + MESSAGES_MARKER.length).split('?')[0]);
+  const cached = signedCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+
+  const { data, error } = await supabase.storage.from(BUCKETS.messages).createSignedUrl(path, SIGNED_TTL);
+  if (error || !data) throw error || new Error('Could not load file');
+  // Reuse the link until shortly before it expires.
+  signedCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + (SIGNED_TTL - 300) * 1000 });
+  return data.signedUrl;
+}
+
 export async function uploadAvatar(userId, uri) {
   const { ext, mime } = imageMimeFromUri(uri);
   return uploadFile(BUCKETS.avatars, `${userId}/avatar.${ext}`, uri, mime);
