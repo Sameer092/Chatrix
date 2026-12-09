@@ -10,10 +10,8 @@ export async function getFriends(userId) {
 }
 
 export async function getFriendCount(userId) {
-  const { count, error } = await supabase
-    .from('friendships')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId);
+  // RLS only shows friendships the viewer is part of, so other users' counts come from a function.
+  const { data, error } = await supabase.rpc('get_friend_count', { target_user_id: userId });
   if (error) throw error;
   return count || 0;
 }
