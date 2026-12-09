@@ -196,7 +196,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
             </TouchableOpacity>
           </View>
         ) : null}
-        <MessageInput onSend={send} conversationId={groupId} />
+        <MessageInput onSend={send} conversationId={groupId} userId={user && user.id} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
