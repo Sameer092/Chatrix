@@ -19,7 +19,7 @@ import colors from '@colors';
 import { Bold, SemiBold } from '@fonts';
 import { wp, hp, presenceText, isUserOnline } from '@utils/utilities';
 import { encodeReply, decodeReply, decodeSharedPost, messageSnippet } from '@utils/messageContent';
-import { Avatar } from '@components/common';
+import { Avatar, ListLoader } from '@components/common';
 import MessageBubble from '@components/MessageBubble';
 import MessageInput from '@components/MessageInput';
 import TypingIndicator from '@components/TypingIndicator';
@@ -56,6 +56,7 @@ function Chat({
   const [editText, setEditText] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const mergedById = new Map();
   for (const m of fetched) mergedById.set(m.id, m);
@@ -76,7 +77,8 @@ function Chat({
         setFetched(m);
         setHasNext(m.length === PAGE_SIZE);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [conversationId]);
 
   useEffect(() => {
@@ -296,16 +298,20 @@ function Chat({
           </TouchableOpacity>
         </View>
 
-        <FlatList
-          data={invertedData}
-          inverted
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.2}
-          contentContainerStyle={styles.messagesList}
-          showsVerticalScrollIndicator={false}
-        />
+        {loading && !messages.length ? (
+          <ListLoader />
+        ) : (
+          <FlatList
+            data={invertedData}
+            inverted
+            keyExtractor={(item) => item.id}
+            renderItem={renderMessage}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.2}
+            contentContainerStyle={styles.messagesList}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
 
         {typing ? <TypingIndicator /> : null}
 

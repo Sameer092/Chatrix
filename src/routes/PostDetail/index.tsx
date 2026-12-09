@@ -22,7 +22,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular, ExtraBold } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
-import { Header, Avatar } from '@components/common';
+import { Header, Avatar, ListLoader } from '@components/common';
 import CommentItem from '@components/CommentItem';
 import * as PostActions from '@store/Posts/actions';
 import * as NotifActions from '@store/Notifications/actions';
@@ -146,7 +146,7 @@ function PostDetail({
     getPost(postId).then((p) => {
       if (!p) setMissing(true);
       else setPost(p);
-    });
+    }).catch(() => setMissing(true));
     getComments(postId).then(setComments);
     if (user) checkPostLiked(postId, user.id).then(setLiked);
   }, [postId, user]);
@@ -287,7 +287,16 @@ function PostDetail({
     );
   }
 
-  const author = (post && post.author) || {};
+  if (!post) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <Header title="Post" onBack={() => navigation.goBack()} />
+        <ListLoader />
+      </SafeAreaView>
+    );
+  }
+
+  const author = post.author || {};
 
   const renderHeader = () => (
     <View style={styles.postCard}>

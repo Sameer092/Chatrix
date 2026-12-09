@@ -11,7 +11,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
-import { Header, Avatar, Button } from '@components/common';
+import { Header, Avatar, Button, ListLoader } from '@components/common';
 import { uploadGroupAvatar } from '@library/storage';
 import * as GroupActions from '@store/Groups/actions';
 import * as FriendActions from '@store/Friends/actions';
@@ -117,6 +117,15 @@ function GroupInfo({ navigation, route, user, getGroup, getGroupMembers, updateG
 
   const memberIds = new Set(members.map((m) => m.profile && m.profile.id));
   const addable = friends.map((f) => f.friend).filter((p) => p && !memberIds.has(p.id));
+
+  if (!group) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <Header title="Group Info" onBack={() => navigation.goBack()} />
+        <ListLoader />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

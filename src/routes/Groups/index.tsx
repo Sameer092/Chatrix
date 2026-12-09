@@ -8,7 +8,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
-import { EmptyState } from '@components/common';
+import { EmptyState, ListLoader } from '@components/common';
 import GroupItem from '@components/GroupItem';
 import * as GroupActions from '@store/Groups/actions';
 
@@ -17,10 +17,11 @@ let enhancer = connect(connectState, { ...GroupActions });
 
 function Groups({ navigation, user, getUserGroups }) {
   const [groups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
-      if (user) getUserGroups(user.id).then(setGroups).catch(() => {});
+      if (user) getUserGroups(user.id).then(setGroups).catch(() => {}).finally(() => setLoading(false));
     }, [user]),
   );
 
@@ -49,13 +50,17 @@ function Groups({ navigation, user, getUserGroups }) {
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <EmptyState
-            icon="people-outline"
-            title="No groups yet"
-            description="Create a group and start chatting with multiple friends at once"
-            actionLabel="Create Group"
-            onAction={() => navigation.navigate('CreateGroup')}
-          />
+          loading ? (
+            <ListLoader />
+          ) : (
+            <EmptyState
+              icon="people-outline"
+              title="No groups yet"
+              description="Create a group and start chatting with multiple friends at once"
+              actionLabel="Create Group"
+              onAction={() => navigation.navigate('CreateGroup')}
+            />
+          )
         }
         renderItem={({ item }) => (
           <GroupItem

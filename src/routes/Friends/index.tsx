@@ -7,7 +7,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
-import { Header, Avatar, EmptyState } from '@components/common';
+import { Header, Avatar, EmptyState, ListLoader } from '@components/common';
 import * as FriendActions from '@store/Friends/actions';
 import * as NotificationActions from '@store/Notifications/actions';
 
@@ -29,11 +29,14 @@ function Friends({
   const [tab, setTab] = useState('friends');
   const [friends, setFriends] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
     if (!user) return;
-    getFriends(user.id).then(setFriends).catch(() => {});
-    getFriendRequests(user.id).then(setRequests).catch(() => {});
+    Promise.all([
+      getFriends(user.id).then(setFriends).catch(() => {}),
+      getFriendRequests(user.id).then(setRequests).catch(() => {}),
+    ]).finally(() => setLoading(false));
   }, [user]);
 
   useFocusEffect(load);
@@ -134,13 +137,17 @@ function Friends({
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <EmptyState
-              icon="people-outline"
-              title="No friends yet"
-              description="Search for people you know and send them a friend request"
-              actionLabel="Find Friends"
-              onAction={() => navigation.navigate('Search')}
-            />
+            loading ? (
+              <ListLoader />
+            ) : (
+              <EmptyState
+                icon="people-outline"
+                title="No friends yet"
+                description="Search for people you know and send them a friend request"
+                actionLabel="Find Friends"
+                onAction={() => navigation.navigate('Search')}
+              />
+            )
           }
         />
       ) : (
@@ -151,11 +158,15 @@ function Friends({
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <EmptyState
-              icon="mail-open-outline"
-              title="No pending requests"
-              description="When someone sends you a friend request, it will appear here"
-            />
+            loading ? (
+              <ListLoader />
+            ) : (
+              <EmptyState
+                icon="mail-open-outline"
+                title="No pending requests"
+                description="When someone sends you a friend request, it will appear here"
+              />
+            )
           }
         />
       )}

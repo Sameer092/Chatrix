@@ -8,7 +8,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Regular, ExtraBold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
-import { EmptyState } from '@components/common';
+import { EmptyState, ListLoader } from '@components/common';
 import PostCard from '@components/PostCard';
 import * as PostActions from '@store/Posts/actions';
 
@@ -18,9 +18,10 @@ let enhancer = connect(connectState, { ...PostActions });
 function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
   const [posts, setPosts] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
-    getFeed(0).then(setPosts).catch(() => {});
+    getFeed(0).then(setPosts).catch(() => {}).finally(() => setLoading(false));
   }, [getFeed]);
 
   useFocusEffect(
@@ -88,13 +89,17 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
         ListEmptyComponent={
-          <EmptyState
-            icon="newspaper-outline"
-            title="No posts yet"
-            description="Be the first to share something with the world"
-            actionLabel="Create Post"
-            onAction={() => navigation.navigate('CreatePost')}
-          />
+          loading ? (
+            <ListLoader />
+          ) : (
+            <EmptyState
+              icon="newspaper-outline"
+              title="No posts yet"
+              description="Be the first to share something with the world"
+              actionLabel="Create Post"
+              onAction={() => navigation.navigate('CreatePost')}
+            />
+          )
         }
       />
     </SafeAreaView>

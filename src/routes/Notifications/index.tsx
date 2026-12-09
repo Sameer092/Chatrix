@@ -7,7 +7,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp, timeAgo } from '@utils/utilities';
-import { Avatar, EmptyState } from '@components/common';
+import { Avatar, EmptyState, ListLoader } from '@components/common';
 import * as NotificationActions from '@store/Notifications/actions';
 
 const ICONS = {
@@ -45,10 +45,11 @@ let enhancer = connect(connectState, { ...NotificationActions });
 
 function Notifications({ navigation, user, getNotifications, markAsRead, markAllAsRead }) {
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
-      if (user) getNotifications(user.id).then(setItems).catch(() => {});
+      if (user) getNotifications(user.id).then(setItems).catch(() => {}).finally(() => setLoading(false));
     }, [user]),
   );
 
@@ -121,11 +122,15 @@ function Notifications({ navigation, user, getNotifications, markAsRead, markAll
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <EmptyState
-            icon="notifications-outline"
-            title="No notifications yet"
-            description="When someone likes your post or sends you a message, you'll see it here"
-          />
+          loading ? (
+            <ListLoader />
+          ) : (
+            <EmptyState
+              icon="notifications-outline"
+              title="No notifications yet"
+              description="When someone likes your post or sends you a message, you'll see it here"
+            />
+          )
         }
       />
     </SafeAreaView>

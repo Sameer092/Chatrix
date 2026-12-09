@@ -9,7 +9,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
-import { Avatar } from '@components/common';
+import { Avatar, ListLoader } from '@components/common';
 import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
 
@@ -22,11 +22,12 @@ let enhancer = connect(connectState, { ...PostActions, ...FriendActions });
 function Profile({ navigation, user, getUserPosts, getFriendCount }) {
   const [posts, setPosts] = useState([]);
   const [friendCount, setFriendCount] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       if (!user) return;
-      getUserPosts(user.id).then(setPosts).catch(() => {});
+      getUserPosts(user.id).then(setPosts).catch(() => {}).finally(() => setLoading(false));
       getFriendCount(user.id).then(setFriendCount).catch(() => {});
     }, [user]),
   );
@@ -79,7 +80,10 @@ function Profile({ navigation, user, getUserPosts, getFriendCount }) {
         </View>
 
         <View style={styles.gridContainer}>
-          {posts.length === 0 ? (
+          <Text style={styles.sectionLabel}>POSTS</Text>
+          {loading && posts.length === 0 ? (
+            <ListLoader />
+          ) : posts.length === 0 ? (
             <View style={styles.emptyPosts}>
               <View style={styles.emptyIconCircle}>
                 <Icon name="grid-outline" size={wp(8)} color={colors.txtTertiary} />

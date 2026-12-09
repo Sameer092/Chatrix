@@ -7,7 +7,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { ExtraBold, Medium } from '@fonts';
 import { wp, hp } from '@utils/utilities';
-import { EmptyState } from '@components/common';
+import { EmptyState, ListLoader } from '@components/common';
 import ConversationItem from '@components/ConversationItem';
 import * as ChatActions from '@store/Chat/actions';
 
@@ -17,12 +17,14 @@ let enhancer = connect(connectState, { ...ChatActions });
 function ChatList({ navigation, user, getConversations }) {
   const [conversations, setConversations] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
     if (!user) return;
     getConversations(user.id)
       .then(setConversations)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [user]);
 
   useFocusEffect(
@@ -71,13 +73,17 @@ function ChatList({ navigation, user, getConversations }) {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ConversationItem conversation={item} onPress={() => onPress(item)} />}
         ListEmptyComponent={
-          <EmptyState
-            icon="chatbubbles-outline"
-            title="No conversations yet"
-            description="Start a conversation by finding a friend in Search"
-            actionLabel="Find Friends"
-            onAction={() => navigation.navigate('Search')}
-          />
+          loading ? (
+            <ListLoader />
+          ) : (
+            <EmptyState
+              icon="chatbubbles-outline"
+              title="No conversations yet"
+              description="Start a conversation by finding a friend in Search"
+              actionLabel="Find Friends"
+              onAction={() => navigation.navigate('Search')}
+            />
+          )
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         contentContainerStyle={styles.list}

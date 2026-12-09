@@ -9,7 +9,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
-import { Avatar, Button } from '@components/common';
+import { Avatar, Button, Header, ListLoader } from '@components/common';
 import * as UserActions from '@store/Users/actions';
 import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
@@ -123,6 +123,15 @@ function UserProfile({
     if (status.requestSent) return <Button label="Requested" variant="outline" onPress={() => {}} buttonStyle={styles.fullBtn} />;
     return <Button label="Add Friend" gradient onPress={onAdd} loading={busy} buttonStyle={styles.fullBtn} />;
   };
+
+  if (!profile) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <Header title="Profile" onBack={() => navigation.goBack()} />
+        <ListLoader />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

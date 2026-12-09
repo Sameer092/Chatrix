@@ -6,7 +6,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, SemiBold, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
-import { Avatar } from '@components/common';
+import { Avatar, ListLoader } from '@components/common';
 import { encodeReply, decodeReply, decodeSharedPost, messageSnippet } from '@utils/messageContent';
 import { supabase } from '@library/supabase';
 import { subscribeToGroupMessages } from '@store/Groups/api';
@@ -23,6 +23,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [replyingTo, setReplyingTo] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const mergeMessages = (incoming) => {
     setMessages((prev) => {
@@ -37,7 +38,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
     getGroupMessages(groupId, 0).then((m) => {
       mergeMessages(m);
       setHasMore(m.length === 30);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setLoading(false));
     const channel = subscribeToGroupMessages(groupId, (msg) => mergeMessages([msg]));
     return () => supabase.removeChannel(channel);
   }, [groupId]);
@@ -168,16 +169,20 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
         </TouchableOpacity>
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={hp(11)} style={{ flex: 1 }}>
-        <FlatList
-          data={inverted}
-          inverted
-          keyExtractor={(m) => m.id}
-          renderItem={renderItem}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.2}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-        />
+        {loading && !messages.length ? (
+          <ListLoader />
+        ) : (
+          <FlatList
+            data={inverted}
+            inverted
+            keyExtractor={(m) => m.id}
+            renderItem={renderItem}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.2}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
         {replyingTo ? (
           <View style={styles.replyBar}>
             <View style={styles.replyAccent} />
