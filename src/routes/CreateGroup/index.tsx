@@ -19,7 +19,7 @@ import { showHUD, hideHUD } from '@store/Loader/actions';
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...GroupActions, ...FriendActions, showHUD, hideHUD });
 
-function CreateGroup({ navigation, user, createGroup, getFriends, showHUD, hideHUD }) {
+function CreateGroup({ navigation, user, createGroup, updateGroup, getFriends, showHUD, hideHUD }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
@@ -50,15 +50,21 @@ function CreateGroup({ navigation, user, createGroup, getFriends, showHUD, hideH
     if (!canCreate) return;
     showHUD('Creating group');
     try {
-      let avatarUrl;
-      if (avatarUri) avatarUrl = await uploadGroupAvatar(`group_${Date.now()}`, avatarUri);
-      await createGroup({
+      const group = await createGroup({
         name: name.trim(),
         description: description.trim() || undefined,
-        avatarUrl,
         memberIds: selected,
         createdBy: user.id,
       });
+      // The avatar is stored under the group's id, so it can only be uploaded once the group exists.
+      if (avatarUri) {
+        try {
+          const avatarUrl = await uploadGroupAvatar(group.id, avatarUri);
+          await updateGroup(group.id, { avatar_url: avatarUrl });
+        } catch (e) {
+          showMessage({ message: 'Group created, but the photo could not be uploaded', type: 'warning' });
+        }
+      }
       hideHUD();
       navigation.goBack();
     } catch (e) {
