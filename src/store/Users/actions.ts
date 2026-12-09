@@ -17,4 +17,26 @@ const updateOnlineStatus = (userId, isOnline) => () => api.updateOnlineStatus(us
 
 const updatePushToken = (userId, token) => () => api.updatePushToken(userId, token);
 
-export { getProfile, updateProfile, searchUsers, updateOnlineStatus, updatePushToken };
+const getBlockedUsers = () => () => api.getBlockedUsers();
+
+const isBlocked = (otherUserId) => () => api.isBlocked(otherUserId);
+
+const blockUser = (userId, otherUserId) => () => api.blockUser(userId, otherUserId);
+
+const unblockUser = (userId, otherUserId) => () => api.unblockUser(userId, otherUserId);
+
+const reportContent = (userId, targetType, targetId, reason) => () =>
+  api.reportContent(userId, targetType, targetId, reason);
+
+export {
+  getProfile,
+  updateProfile,
+  searchUsers,
+  updateOnlineStatus,
+  updatePushToken,
+  getBlockedUsers,
+  isBlocked,
+  blockUser,
+  unblockUser,
+  reportContent,
+};

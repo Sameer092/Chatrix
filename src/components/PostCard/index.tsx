@@ -8,12 +8,15 @@ import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular, ExtraBold } from '@fonts';
 import { wp, hp, timeAgo, isUserOnline } from '@utils/utilities';
 import { Avatar } from '@components/common';
+import { showMessage } from 'react-native-flash-message';
 import CommentsSheet from '@components/CommentsSheet';
+import * as UserActions from '@store/Users/actions';
+import { promptReportReason, confirmBlock } from '@utils/moderation';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
-let enhancer = connect(connectState, {});
+let enhancer = connect(connectState, { ...UserActions });
 
-function PostCard({ post, onLike, onDelete, user }) {
+function PostCard({ post, onLike, onDelete, onBlock, user, reportContent, blockUser }) {
   const navigation = useNavigation();
   const author = post.author || {};
   const images = post.image_urls || [];
@@ -31,6 +34,27 @@ function PostCard({ post, onLike, onDelete, user }) {
     navigation.navigate('ImageViewer', { uri: images[index], uris: images, index });
 
   const openShare = () => navigation.navigate('SharePost', { post });
+
+  const reportPost = () =>
+    promptReportReason('Report post', async (reason) => {
+      try {
+        await reportContent(user.id, 'post', post.id, reason);
+        showMessage({ message: 'Thanks, we will review this post', type: 'success' });
+      } catch (e) {
+        showMessage({ message: 'Could not send the report', type: 'danger' });
+      }
+    });
+
+  const blockAuthor = () =>
+    confirmBlock(author.name, async () => {
+      try {
+        await blockUser(user.id, post.user_id);
+        showMessage({ message: 'User blocked', type: 'success' });
+        if (onBlock) onBlock(post.user_id);
+      } catch (e) {
+        showMessage({ message: 'Could not block this user', type: 'danger' });
+      }
+    });
 
   const openMenu = () => {
     if (isOwn) {
@@ -50,7 +74,15 @@ function PostCard({ post, onLike, onDelete, user }) {
     } else {
       Alert.alert('Post options', undefined, [
         { text: 'Share to friends', onPress: openShare },
-        { text: 'Report', onPress: () => Alert.alert('Reported', 'Thanks, we will review this post.') },
+        {
+          text: 'Report or block',
+          onPress: () =>
+            Alert.alert('Report or block', undefined, [
+              { text: 'Report post', onPress: reportPost },
+              { text: 'Block user', style: 'destructive', onPress: blockAuthor },
+              { text: 'Cancel', style: 'cancel' },
+            ]),
+        },
         { text: 'Cancel', style: 'cancel' },
       ]);
     }
