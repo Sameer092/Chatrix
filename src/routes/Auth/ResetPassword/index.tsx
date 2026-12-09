@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,9 +13,10 @@ import { wp, hp } from '@utils/utilities';
 import { Button, TextField } from '@components/common';
 import * as AuthActions from '@store/Auth/actions';
 import * as LoaderActions from '@store/Loader/actions';
+import { getSessionEmail } from '@store/Auth/api';
 
 const schema = Yup.object().shape({
-  password: Yup.string().min(6, 'At least 6 characters').required('Required'),
+  password: Yup.string().min(8, 'Min 8 characters').required('Required'),
   confirm: Yup.string()
     .oneOf([Yup.ref('password')], 'Passwords do not match')
     .required('Required'),
@@ -25,6 +26,12 @@ const enhancer = connect(null, { ...AuthActions, ...LoaderActions });
 
 // Shown after the user opens a password-recovery link; the recovery session is already active.
 function ResetPassword({ onDone, updatePassword, showHUD, hideHUD }) {
+  const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    getSessionEmail().then(setEmail).catch(() => {});
+  }, []);
+
   const submit = async (values) => {
     showHUD();
     try {
@@ -54,7 +61,9 @@ function ResetPassword({ onDone, updatePassword, showHUD, hideHUD }) {
             </LinearGradient>
           </View>
           <Text style={styles.title}>Set New Password</Text>
-          <Text style={styles.subtitle}>Choose a new password for your account.</Text>
+          <Text style={styles.subtitle}>
+            {email ? `Choose a new password for ${email}.` : 'Choose a new password for your account.'}
+          </Text>
           <Formik initialValues={{ password: '', confirm: '' }} validationSchema={schema} onSubmit={submit}>
             {({ handleChange, handleSubmit, values, errors, touched }) => (
               <View style={styles.form}>

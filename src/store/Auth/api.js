@@ -44,6 +44,8 @@ export async function getCurrentUser() {
 }
 
 export async function forgotPassword(email) {
+  // Remember that this device asked for a reset; recovery links are only honoured after that.
+  await AsyncStorage.setItem(RESET_REQUESTED_KEY, String(Date.now()));
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     // chatrix://reset-password in a build, exp://<host>/--/reset-password in Expo Go.
     redirectTo: Linking.createURL('reset-password'),
@@ -52,6 +54,8 @@ export async function forgotPassword(email) {
 }
 
 const RECOVERY_PENDING_KEY = 'chatrix.passwordRecoveryPending';
+const RESET_REQUESTED_KEY = 'chatrix.passwordResetRequestedAt';
+const RESET_WINDOW_MS = 60 * 60 * 1000; // reset links expire after an hour
 
 export async function isRecoveryPending() {
   return (await AsyncStorage.getItem(RECOVERY_PENDING_KEY)) === '1';
@@ -82,6 +86,14 @@ export async function recoverSessionFromUrl(url) {
     throw new Error(params.error_description || params.error);
   }
   if (!params.access_token || !params.refresh_token) return false;
+
+  // A link carrying tokens would otherwise sign this device into whatever account
+  // the tokens belong to. Only accept it if a reset was requested here recently.
+  const requestedAt = parseInt((await AsyncStorage.getItem(RESET_REQUESTED_KEY)) || '0', 10);
+  if (!requestedAt || Date.now() - requestedAt > RESET_WINDOW_MS) {
+    throw new Error('Open the reset link on the device where you requested it, within an hour.');
+  }
+  await AsyncStorage.removeItem(RESET_REQUESTED_KEY);
   const { error } = await supabase.auth.setSession({
     access_token: params.access_token,
     refresh_token: params.refresh_token,
@@ -89,6 +101,11 @@ export async function recoverSessionFromUrl(url) {
   if (error) throw error;
   await AsyncStorage.setItem(RECOVERY_PENDING_KEY, '1');
   return true;
+}
+
+export async function getSessionEmail() {
+  const { data } = await supabase.auth.getSession();
+  return (data.session && data.session.user && data.session.user.email) || '';
 }
 
 export async function updatePassword(password) {
