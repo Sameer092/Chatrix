@@ -10,12 +10,10 @@ export async function getFriends(userId) {
 }
 
 export async function getFriendCount(userId) {
-  const { count, error } = await supabase
-    .from('friendships')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId);
+  // RLS only shows friendships the viewer is part of, so other users' counts come from a function.
+  const { data, error } = await supabase.rpc('get_friend_count', { target_user_id: userId });
   if (error) throw error;
-  return count || 0;
+  return data || 0;
 }
 
 export async function getFriendRequests(userId) {
@@ -29,6 +27,13 @@ export async function getFriendRequests(userId) {
 }
 
 export async function sendFriendRequest(senderId, receiverId) {
+  // An answered request between the two users would block a new one (unique sender/receiver pair).
+  await supabase
+    .from('friend_requests')
+    .delete()
+    .or(`and(sender_id.eq.${senderId},receiver_id.eq.${receiverId}),and(sender_id.eq.${receiverId},receiver_id.eq.${senderId})`)
+    .neq('status', 'pending');
+
   const { data, error } = await supabase
     .from('friend_requests')
     .insert({ sender_id: senderId, receiver_id: receiverId, status: 'pending' })
@@ -47,18 +52,17 @@ export async function acceptFriendRequest(requestId) {
 }
 
 export async function rejectFriendRequest(requestId) {
-  const { error } = await supabase
-    .from('friend_requests')
-    .update({ status: 'rejected', updated_at: new Date().toISOString() })
-    .eq('id', requestId);
+  // Rejecting removes the request, so the sender can ask again later.
+  const { error } = await supabase.from('friend_requests').delete().eq('id', requestId);
   if (error) throw error;
 }
 
 export async function unfriend(userId, friendId) {
-  await supabase
+  const { error } = await supabase
     .from('friendships')
     .delete()
     .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`);
+  if (error) throw error;
 }
 
 export async function checkFriendship(userId, otherUserId) {
