@@ -42,6 +42,9 @@ export async function updateOnlineStatus(userId, isOnline) {
 }
 
 export async function updatePushToken(userId, token) {
-  const { error } = await supabase.from('profiles').update({ push_token: token }).eq('id', userId);
+  // Tokens live in their own table: profiles are publicly readable, push tokens must not be.
+  const { error } = await supabase
+    .from('push_tokens')
+    .upsert({ user_id: userId, token, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (error) throw error;
 }
