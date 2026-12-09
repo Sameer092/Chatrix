@@ -12,6 +12,7 @@ import { wp, hp } from '@utils/utilities';
 import { Avatar, ListLoader } from '@components/common';
 import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
+import { loadFailed } from '@utils/errors';
 
 const GAP = wp(1);
 const IMAGE_SIZE = (wp(100) - wp(8) - GAP * 2) / 3;
@@ -27,7 +28,7 @@ function Profile({ navigation, user, getUserPosts, getFriendCount }) {
   useFocusEffect(
     useCallback(() => {
       if (!user) return;
-      getUserPosts(user.id).then(setPosts).catch(() => {}).finally(() => setLoading(false));
+      getUserPosts(user.id).then(setPosts).catch(loadFailed).finally(() => setLoading(false));
       getFriendCount(user.id).then(setFriendCount).catch(() => {});
     }, [user]),
   );

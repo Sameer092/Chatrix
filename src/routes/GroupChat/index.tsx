@@ -13,6 +13,7 @@ import { subscribeToGroupMessages } from '@store/Groups/api';
 import MessageBubble from '@components/MessageBubble';
 import MessageInput from '@components/MessageInput';
 import * as GroupActions from '@store/Groups/actions';
+import { actionFailed, loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...GroupActions });
@@ -38,7 +39,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
     getGroupMessages(groupId, 0).then((m) => {
       mergeMessages(m);
       setHasMore(m.length === 30);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch(loadFailed).finally(() => setLoading(false));
     const channel = subscribeToGroupMessages(groupId, (msg) => mergeMessages([msg]));
     return () => supabase.removeChannel(channel);
   }, [groupId]);
@@ -66,7 +67,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
       fileName: fileData && fileData.name,
       fileSize: fileData && fileData.size,
       duration: fileData && fileData.duration,
-    }).then((msg) => { if (msg) mergeMessages([msg]); }).catch(() => {});
+    }).then((msg) => { if (msg) mergeMessages([msg]); }).catch(actionFailed('Message not sent'));
     setReplyingTo(null);
   };
 
@@ -78,7 +79,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
         style: 'destructive',
         onPress: () => deleteGroupMessage(id).then(() => {
           setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, is_deleted: true, content: null } : m)));
-        }).catch(() => {}),
+        }).catch(actionFailed('Could not delete the message')),
       },
     ]);
   };
@@ -89,7 +90,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
       if (!next) return;
       editGroupMessage(message.id, next).then(() => {
         setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, content: next } : m)));
-      }).catch(() => {});
+      }).catch(actionFailed('Could not edit the message'));
     }, 'plain-text', message.content || '');
   };
 
@@ -123,7 +124,7 @@ function GroupChat({ navigation, route, user, getGroupMessages, sendGroupMessage
           {
             text: 'Leave',
             style: 'destructive',
-            onPress: () => leaveGroup(groupId, user.id).then(() => navigation.goBack()).catch(() => {}),
+            onPress: () => leaveGroup(groupId, user.id).then(() => navigation.goBack()).catch(actionFailed('Could not leave the group')),
           },
         ]),
       },

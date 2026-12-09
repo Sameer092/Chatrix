@@ -10,6 +10,7 @@ import { wp, hp } from '@utils/utilities';
 import { EmptyState, ListLoader } from '@components/common';
 import ConversationItem from '@components/ConversationItem';
 import * as ChatActions from '@store/Chat/actions';
+import { loadFailed } from '@utils/errors';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, { ...ChatActions });
@@ -23,7 +24,7 @@ function ChatList({ navigation, user, getConversations }) {
     if (!user) return;
     getConversations(user.id)
       .then(setConversations)
-      .catch(() => {})
+      .catch(loadFailed)
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -41,7 +42,7 @@ function ChatList({ navigation, user, getConversations }) {
     }
     getConversations(user.id)
       .then(setConversations)
-      .catch(() => {})
+      .catch(loadFailed)
       .finally(() => setRefreshing(false));
   };
 

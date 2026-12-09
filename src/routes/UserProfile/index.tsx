@@ -14,6 +14,7 @@ import * as UserActions from '@store/Users/actions';
 import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
 import * as ChatActions from '@store/Chat/actions';
+import { loadFailed } from '@utils/errors';
 
 const GAP = wp(1);
 const IMAGE_SIZE = (wp(100) - wp(8) - GAP * 2) / 3;
@@ -54,7 +55,7 @@ function UserProfile({
 
   useFocusEffect(
     useCallback(() => {
-      getProfile(userId).then(setProfile).catch(() => {});
+      getProfile(userId).then(setProfile).catch(loadFailed);
       getUserPosts(userId).then(setPosts).catch(() => {});
       getFriendCount(userId).then(setFriendCount).catch(() => {});
       loadStatus();
