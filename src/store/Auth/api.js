@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@library/supabase';
+import { deleteAllUserFiles } from '@library/storage';
 
 export async function signIn({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -101,6 +102,16 @@ export async function recoverSessionFromUrl(url) {
   if (error) throw error;
   await AsyncStorage.setItem(RECOVERY_PENDING_KEY, '1');
   return true;
+}
+
+// Permanently deletes the signed-in user's files, account and all their data.
+export async function deleteAccount(userId) {
+  await deleteAllUserFiles(userId);
+  const { error } = await supabase.rpc('delete_own_account');
+  if (error) throw error;
+  await clearRecoveryPending();
+  // The account no longer exists, so only the local session needs clearing.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 export async function getSessionEmail() {

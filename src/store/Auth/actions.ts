@@ -6,6 +6,7 @@ import {
   getCurrentUser as getCurrentUserApi,
   forgotPassword as forgotPasswordApi,
   updatePassword as updatePasswordApi,
+  deleteAccount as deleteAccountApi,
 } from './api';
 
 const setUser = (user) => (dispatch) => {
@@ -42,6 +43,14 @@ const signOut = () => async (dispatch) => {
   dispatch({ type: 'SET_USER', payload: null });
 };
 
+const deleteAccount = () => async (dispatch, getState) => {
+  const user = getState().Auth.auth.get('user');
+  if (!user) return;
+  await deleteAccountApi(user.id);
+  dispatch({ type: 'RESET_STATE' });
+  dispatch({ type: 'SET_USER', payload: null });
+};
+
 export {
   setUser,
   setAuthReady,
@@ -53,4 +62,5 @@ export {
   loadCurrentUser,
   updateUser,
   signOut,
+  deleteAccount,
 };
