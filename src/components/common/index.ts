@@ -6,3 +6,4 @@ export { default as Avatar } from './Avatar';
 export { default as EmptyState } from './EmptyState';
 export { default as Skeleton } from './Skeleton';
 export { default as ListLoader } from './ListLoader';
+export { default as ErrorBoundary } from './ErrorBoundary';
