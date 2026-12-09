@@ -14,6 +14,7 @@ import PostDetail from '@routes/PostDetail';
 import CreatePost from '@routes/CreatePost';
 import ImageViewer from '@routes/ImageViewer';
 import SharePost from '@routes/SharePost';
+import Legal from '@routes/Legal';
 
 const Stack = createNativeStackNavigator();
 
@@ -33,6 +34,7 @@ function AppStack() {
       <Stack.Screen name="PostDetail" component={PostDetail} />
       <Stack.Screen name="CreatePost" component={CreatePost} />
       <Stack.Screen name="SharePost" component={SharePost} />
+      <Stack.Screen name="Legal" component={Legal} />
       <Stack.Screen name="ImageViewer" component={ImageViewer} options={{ animation: 'fade' }} />
     </Stack.Navigator>
   );

@@ -7,17 +7,50 @@ import colors from '@colors';
 import { Bold, SemiBold, Medium, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { Header, Avatar } from '@components/common';
+import { showMessage } from 'react-native-flash-message';
 import * as AuthActions from '@store/Auth/actions';
+import * as LoaderActions from '@store/Loader/actions';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
-let enhancer = connect(connectState, { ...AuthActions });
+let enhancer = connect(connectState, { ...AuthActions, ...LoaderActions });
 
-function Settings({ navigation, user, signOut }) {
+function Settings({ navigation, user, signOut, deleteAccount, showHUD, hideHUD }) {
   const onSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
     ]);
+  };
+
+  const runDelete = async () => {
+    showHUD('Deleting account');
+    try {
+      await deleteAccount();
+    } catch (e) {
+      showMessage({ message: 'Could not delete your account. Please try again.', type: 'danger' });
+    } finally {
+      hideHUD();
+    }
+  };
+
+  // Two confirmations: deleting an account cannot be undone.
+  const onDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This permanently deletes your profile, posts, comments, messages, friends and uploaded files. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Are you sure?', `The account @${(user && user.username) || ''} will be deleted for good.`, [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete my account', style: 'destructive', onPress: runDelete },
+            ]),
+        },
+      ],
+    );
   };
 
   const sections = [
@@ -31,9 +64,9 @@ function Settings({ navigation, user, signOut }) {
     {
       title: 'Support',
       items: [
-        { icon: 'help-circle-outline', label: 'Help & Support', onPress: () => {} },
-        { icon: 'shield-outline', label: 'Privacy Policy', onPress: () => {} },
-        { icon: 'document-text-outline', label: 'Terms of Service', onPress: () => {} },
+        { icon: 'help-circle-outline', label: 'Help & Support', onPress: () => navigation.navigate('Legal', { doc: 'help' }) },
+        { icon: 'shield-outline', label: 'Privacy Policy', onPress: () => navigation.navigate('Legal', { doc: 'privacy' }) },
+        { icon: 'document-text-outline', label: 'Terms of Service', onPress: () => navigation.navigate('Legal', { doc: 'terms' }) },
       ],
     },
   ];
@@ -79,11 +112,18 @@ function Settings({ navigation, user, signOut }) {
 
         <View style={styles.section}>
           <View style={styles.card}>
-            <TouchableOpacity style={styles.rowItem} onPress={onSignOut} activeOpacity={0.7}>
+            <TouchableOpacity style={[styles.rowItem, styles.rowBorder]} onPress={onSignOut} activeOpacity={0.7}>
               <View style={styles.iconBoxDanger}>
                 <Icon name="log-out-outline" size={wp(5)} color={colors.danger} />
               </View>
               <Text style={styles.labelDanger}>Sign Out</Text>
+              <Icon name="chevron-forward" size={wp(4.5)} color={colors.danger} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.rowItem} onPress={onDeleteAccount} activeOpacity={0.7}>
+              <View style={styles.iconBoxDanger}>
+                <Icon name="trash-outline" size={wp(5)} color={colors.danger} />
+              </View>
+              <Text style={styles.labelDanger}>Delete Account</Text>
               <Icon name="chevron-forward" size={wp(4.5)} color={colors.danger} />
             </TouchableOpacity>
           </View>

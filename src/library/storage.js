@@ -64,6 +64,25 @@ export async function resolveMessageFileUrl(fileUrl) {
   return data.signedUrl;
 }
 
+// Removes every file the user uploaded. Used when an account is deleted.
+export async function deleteAllUserFiles(userId) {
+  const removeFolder = async (bucket, folder) => {
+    const { data } = await supabase.storage.from(bucket).list(folder, { limit: 1000 });
+    const entries = data || [];
+    const files = entries.filter((e) => e.id).map((e) => `${folder}/${e.name}`);
+    const subfolders = entries.filter((e) => !e.id).map((e) => `${folder}/${e.name}`);
+    if (files.length) await supabase.storage.from(bucket).remove(files);
+    for (const sub of subfolders) await removeFolder(bucket, sub);
+  };
+  for (const bucket of [BUCKETS.avatars, BUCKETS.covers, BUCKETS.posts, BUCKETS.messages]) {
+    try {
+      await removeFolder(bucket, userId);
+    } catch (e) {
+      // Best effort: a leftover file must not stop the account from being deleted.
+    }
+  }
+}
+
 export async function uploadAvatar(userId, uri) {
   const { ext, mime } = imageMimeFromUri(uri);
   return uploadFile(BUCKETS.avatars, `${userId}/avatar.${ext}`, uri, mime);
