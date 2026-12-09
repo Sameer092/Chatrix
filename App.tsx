@@ -1,6 +1,5 @@
 import 'react-native-url-polyfill/auto';
 import React from 'react';
-import { LogBox } from 'react-native';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,9 +9,8 @@ import * as Notifications from 'expo-notifications';
 import FlashMessage from 'react-native-flash-message';
 import { store, persistor } from '@store/index';
 import Loader from '@components/common/Loader';
+import ErrorBoundary from '@components/common/ErrorBoundary';
 import Main from '@stacks/index';
-
-LogBox.ignoreAllLogs(true);
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -29,7 +27,9 @@ export default function App() {
         <Provider store={store}>
           <PersistGate loading={null} persistor={persistor}>
             <StatusBar style="light" />
-            <Main />
+            <ErrorBoundary>
+              <Main />
+            </ErrorBoundary>
             <Loader />
             <FlashMessage position="top" />
           </PersistGate>
