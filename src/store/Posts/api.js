@@ -1,12 +1,17 @@
 import { supabase } from '@library/supabase';
+import { getBlockedIds } from '@store/Users/api';
 
 const LIMIT = 10;
 export const FEED_PAGE_SIZE = LIMIT;
 
 export async function getFeed(page = 0) {
-  const { data, error } = await supabase
+  // Posts from blocked users are excluded in the query so pages stay full.
+  const blocked = await getBlockedIds();
+  let query = supabase
     .from('posts')
-    .select(`*, author:profiles!posts_user_id_fkey(id, username, name, avatar_url, is_online, last_seen)`)
+    .select(`*, author:profiles!posts_user_id_fkey(id, username, name, avatar_url, is_online, last_seen)`);
+  if (blocked.length) query = query.not('user_id', 'in', `(${blocked.join(',')})`);
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .range(page * LIMIT, (page + 1) * LIMIT - 1);
   if (error) throw error;
@@ -105,7 +110,8 @@ export async function getComments(postId) {
     .eq('post_id', postId)
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return data || [];
+  const blocked = new Set(await getBlockedIds());
+  return (data || []).filter((c) => !blocked.has(c.user_id));
 }
 
 export async function addComment(postId, userId, content, parentId) {
