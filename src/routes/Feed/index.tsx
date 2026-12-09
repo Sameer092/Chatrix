@@ -130,7 +130,12 @@ function Feed({ navigation, user, getFeed, likePost, unlikePost, deletePost }) {
         onEndReachedThreshold={0.5}
         ListFooterComponent={loadingMore ? <ListLoader style={styles.footerLoader} /> : null}
         renderItem={({ item }) => (
-          <PostCard post={item} onLike={() => toggleLike(item)} onDelete={removePost} />
+          <PostCard
+            post={item}
+            onLike={() => toggleLike(item)}
+            onDelete={removePost}
+            onBlock={(blockedId) => setPosts((prev) => prev.filter((p) => p.user_id !== blockedId))}
+          />
         )}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}

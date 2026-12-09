@@ -9,7 +9,9 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, Medium, Regular } from '@fonts';
 import { wp, hp, isUserOnline } from '@utils/utilities';
+import { showMessage } from 'react-native-flash-message';
 import { Avatar, Button, Header, ListLoader } from '@components/common';
+import { promptReportReason, confirmBlock } from '@utils/moderation';
 import * as UserActions from '@store/Users/actions';
 import * as PostActions from '@store/Posts/actions';
 import * as FriendActions from '@store/Friends/actions';
@@ -39,6 +41,10 @@ function UserProfile({
   acceptFriendRequest,
   unfriend,
   getOrCreateConversation,
+  isBlocked,
+  blockUser,
+  unblockUser,
+  reportContent,
 }) {
   const { userId } = route.params;
   const [profile, setProfile] = useState(null);
@@ -47,6 +53,7 @@ function UserProfile({
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   const loadStatus = () => {
     if (!user) return;
@@ -59,6 +66,7 @@ function UserProfile({
       getUserPosts(userId).then(setPosts).catch(() => {});
       getFriendCount(userId).then(setFriendCount).catch(() => {});
       loadStatus();
+      isBlocked(userId).then(setBlocked).catch(() => {});
     }, [userId, user]),
   );
 
@@ -68,8 +76,51 @@ function UserProfile({
     try {
       await sendFriendRequest(user.id, userId);
       loadStatus();
-    } catch (e) {}
+    } catch (e) {
+      showMessage({ message: 'Could not send the friend request', type: 'danger' });
+    }
     setBusy(false);
+  };
+
+  const onBlock = () =>
+    confirmBlock(profile && profile.name, async () => {
+      try {
+        await blockUser(user.id, userId);
+        showMessage({ message: 'User blocked', type: 'success' });
+        navigation.goBack();
+      } catch (e) {
+        showMessage({ message: 'Could not block this user', type: 'danger' });
+      }
+    });
+
+  const onUnblock = async () => {
+    try {
+      await unblockUser(user.id, userId);
+      setBlocked(false);
+      showMessage({ message: 'User unblocked', type: 'success' });
+    } catch (e) {
+      showMessage({ message: 'Could not unblock this user', type: 'danger' });
+    }
+  };
+
+  const onReport = () =>
+    promptReportReason('Report user', async (reason) => {
+      try {
+        await reportContent(user.id, 'user', userId, reason);
+        showMessage({ message: 'Thanks, we will review this account', type: 'success' });
+      } catch (e) {
+        showMessage({ message: 'Could not send the report', type: 'danger' });
+      }
+    });
+
+  const openMenu = () => {
+    Alert.alert((profile && profile.name) || 'Options', undefined, [
+      { text: 'Report user', onPress: onReport },
+      blocked
+        ? { text: 'Unblock user', onPress: onUnblock }
+        : { text: 'Block user', style: 'destructive', onPress: onBlock },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const onAccept = async () => {
@@ -96,7 +147,9 @@ function UserProfile({
             await unfriend(user.id, userId);
             loadStatus();
             getFriendCount(userId).then(setFriendCount).catch(() => {});
-          } catch (e) {}
+          } catch (e) {
+            showMessage({ message: 'Could not remove this friend', type: 'danger' });
+          }
           setBusy(false);
         },
       },
@@ -147,6 +200,11 @@ function UserProfile({
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.85}>
             <Icon name="chevron-back" size={wp(6)} color={colors.white} />
           </TouchableOpacity>
+          {user && user.id !== userId ? (
+            <TouchableOpacity style={[styles.backBtn, styles.menuBtn]} onPress={openMenu} activeOpacity={0.85}>
+              <Icon name="ellipsis-horizontal" size={wp(5.5)} color={colors.white} />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <View style={styles.profileSection}>
@@ -251,6 +309,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)'
+  },
+  menuBtn: {
+    left: undefined,
+    right: wp(4)
   },
   profileSection: {
     marginTop: -hp(7),
