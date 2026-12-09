@@ -23,7 +23,7 @@ let connectProps = { ...AuthActions, ...UsersActions, ...NotificationsActions, .
 
 let enhancer = connect(connectState, connectProps);
 
-function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineStatus, getUnreadCount, setUnreadCount }) {
+function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineStatus, getUnreadCount, setUnreadCount, registerForPush, updatePushToken }) {
   const appState = useRef(AppState.currentState);
   const [recovering, setRecovering] = useState(false);
 
@@ -71,6 +71,11 @@ function Main({ user, ready, setUser, loadCurrentUser, getSession, updateOnlineS
     if (!user) return undefined;
     updateOnlineStatus(user.id, true);
     getUnreadCount(user.id).then(setUnreadCount).catch(() => {});
+
+    // Push is optional: no token on simulators, without permission, or without an EAS project id.
+    registerForPush()
+      .then((token) => (token ? updatePushToken(user.id, token) : null))
+      .catch(() => {});
 
     const interval = setInterval(() => {
       if (AppState.currentState === 'active') updateOnlineStatus(user.id, true);
