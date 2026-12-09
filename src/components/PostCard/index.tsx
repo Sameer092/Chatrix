@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Medium, Regular } from '@fonts';
+import { Bold, SemiBold, Medium, Regular, ExtraBold } from '@fonts';
 import { wp, hp, timeAgo, isUserOnline } from '@utils/utilities';
 import { Avatar } from '@components/common';
+import CommentsSheet from '@components/CommentsSheet';
 
 let connectState = (state) => ({ user: state.Auth.auth.get('user') });
 let enhancer = connect(connectState, {});
@@ -17,6 +18,8 @@ function PostCard({ post, onLike, onDelete, user }) {
   const author = post.author || {};
   const images = post.image_urls || [];
   const isOwn = author.id === (user && user.id) || post.user_id === (user && user.id);
+  const [showComments, setShowComments] = useState(false);
+  const [commentCount, setCommentCount] = useState(post.comments_count || 0);
 
   const openDetail = () => navigation.navigate('PostDetail', { postId: post.id });
 
@@ -64,15 +67,20 @@ function PostCard({ post, onLike, onDelete, user }) {
             online={isUserOnline(author.is_online, author.last_seen)}
           />
           <View style={styles.authorInfo}>
-            <Text style={styles.authorName}>{author.name}</Text>
-            <Text style={styles.username}>@{author.username} · {timeAgo(post.created_at)}</Text>
+            <Text style={styles.authorName} numberOfLines={1}>{author.name}</Text>
+            <View style={styles.metaLine}>
+              <Text style={styles.username} numberOfLines={1}>@{author.username}</Text>
+              <View style={styles.metaDot} />
+              <Text style={styles.time}>{timeAgo(post.created_at)}</Text>
+            </View>
           </View>
         </TouchableOpacity>
         <TouchableOpacity
+          style={styles.menuBtn}
           onPress={openMenu}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Icon name="ellipsis-horizontal" size={wp(5)} color={colors.txtSecondary} />
+          <Icon name="ellipsis-horizontal" size={wp(4.6)} color={colors.txtSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -97,7 +105,12 @@ function PostCard({ post, onLike, onDelete, user }) {
           ) : (
             <View style={styles.grid}>
               {images.slice(0, 4).map((uri, idx) => (
-                <TouchableOpacity key={idx} activeOpacity={0.9} onPress={() => openImage(idx)}>
+                <TouchableOpacity
+                  key={idx}
+                  activeOpacity={0.9}
+                  onPress={() => openImage(idx)}
+                  style={[styles.gridCell, images.length === 3 && idx === 0 && styles.gridWideCell]}
+                >
                   <Image
                     source={{ uri }}
                     style={[styles.gridImage, images.length === 3 && idx === 0 && styles.gridWide]}
@@ -112,10 +125,10 @@ function PostCard({ post, onLike, onDelete, user }) {
       ) : null}
 
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.action} onPress={onLike}>
+        <TouchableOpacity style={[styles.action, post.is_liked && styles.actionLiked]} onPress={onLike} activeOpacity={0.7}>
           <Icon
             name={post.is_liked ? 'heart' : 'heart-outline'}
-            size={wp(5.5)}
+            size={wp(5)}
             color={post.is_liked ? colors.danger : colors.txtSecondary}
           />
           <Text style={[styles.actionText, post.is_liked && { color: colors.danger }]}>
@@ -123,15 +136,24 @@ function PostCard({ post, onLike, onDelete, user }) {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.action} onPress={openDetail}>
-          <Icon name="chatbubble-outline" size={wp(5.5)} color={colors.txtSecondary} />
-          <Text style={styles.actionText}>{post.comments_count}</Text>
+        <TouchableOpacity style={styles.action} onPress={() => setShowComments(true)} activeOpacity={0.7}>
+          <Icon name="chatbubble-outline" size={wp(5)} color={colors.txtSecondary} />
+          <Text style={styles.actionText}>{commentCount}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.action} onPress={openShare}>
-          <Icon name="share-social-outline" size={wp(5.5)} color={colors.txtSecondary} />
+        <View style={styles.actionSpacer} />
+
+        <TouchableOpacity style={styles.shareBtn} onPress={openShare} activeOpacity={0.7}>
+          <Icon name="share-social-outline" size={wp(4.6)} color={colors.txtSecondary} />
         </TouchableOpacity>
       </View>
+
+      <CommentsSheet
+        visible={showComments}
+        post={post}
+        onClose={() => setShowComments(false)}
+        onCountChange={setCommentCount}
+      />
     </View>
   );
 }
@@ -141,17 +163,25 @@ export default enhancer(PostCard);
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: wp(4),
-    marginBottom: hp(1.5),
-    borderRadius: wp(5),
+    marginBottom: hp(1.8),
+    borderRadius: wp(4.5),
     backgroundColor: colors.card,
-    overflow: 'hidden'
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: wp(4),
-    paddingBottom: hp(1.4)
+    paddingHorizontal: wp(4),
+    paddingTop: wp(4),
+    paddingBottom: hp(1.2)
   },
   authorRow: {
     flexDirection: 'row',
@@ -165,13 +195,39 @@ const styles = StyleSheet.create({
   authorName: {
     fontWeight: Bold,
     fontSize: wp(3.9),
-    color: colors.txtDark
+    color: colors.txtDark,
+    letterSpacing: -0.2
+  },
+  metaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2
   },
   username: {
     fontWeight: Regular,
     fontSize: wp(3.1),
     color: colors.txtSecondary,
-    marginTop: 2
+    flexShrink: 1
+  },
+  metaDot: {
+    width: wp(0.9),
+    height: wp(0.9),
+    borderRadius: wp(0.45),
+    backgroundColor: colors.txtTertiary,
+    marginHorizontal: wp(1.8)
+  },
+  time: {
+    fontWeight: Regular,
+    fontSize: wp(3.1),
+    color: colors.txtTertiary
+  },
+  menuBtn: {
+    width: wp(8.5),
+    height: wp(8.5),
+    borderRadius: wp(4.25),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface
   },
   content: {
     fontWeight: Regular,
@@ -182,19 +238,31 @@ const styles = StyleSheet.create({
     paddingBottom: hp(1.4)
   },
   images: {
-    marginBottom: hp(0.5)
+    paddingHorizontal: wp(4),
+    paddingBottom: hp(1.6)
   },
   single: {
     width: '100%',
-    height: hp(30)
+    height: hp(32),
+    borderRadius: wp(3.5)
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 2
+    gap: wp(1),
+    borderRadius: wp(3.5),
+    overflow: 'hidden'
+  },
+  gridCell: {
+    width: '49%',
+    borderRadius: wp(2),
+    overflow: 'hidden'
+  },
+  gridWideCell: {
+    width: '100%'
   },
   gridImage: {
-    width: (wp(100) - wp(8) - 2) / 2,
+    width: '100%',
     height: hp(20)
   },
   gridWide: {
@@ -203,19 +271,37 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    paddingHorizontal: wp(4),
-    paddingVertical: hp(1.4),
+    alignItems: 'center',
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(1),
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    gap: wp(6)
+    gap: wp(2)
   },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(1.5)
+    gap: wp(1.8),
+    paddingHorizontal: wp(2.5),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5)
+  },
+  actionLiked: {
+    backgroundColor: colors.dangerSoft
+  },
+  actionSpacer: {
+    flex: 1
+  },
+  shareBtn: {
+    width: wp(9),
+    height: wp(9),
+    borderRadius: wp(4.5),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface
   },
   actionText: {
-    fontWeight: Medium,
+    fontWeight: SemiBold,
     fontSize: wp(3.4),
     color: colors.txtSecondary
   }
