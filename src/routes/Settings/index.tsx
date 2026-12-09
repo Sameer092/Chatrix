@@ -59,6 +59,7 @@ function Settings({ navigation, user, signOut, deleteAccount, showHUD, hideHUD }
       items: [
         { icon: 'person-outline', label: 'Edit Profile', onPress: () => navigation.navigate('EditProfile') },
         { icon: 'people-outline', label: 'Friends', onPress: () => navigation.navigate('Friends') },
+        { icon: 'ban-outline', label: 'Blocked Users', onPress: () => navigation.navigate('BlockedUsers') },
       ],
     },
     {
