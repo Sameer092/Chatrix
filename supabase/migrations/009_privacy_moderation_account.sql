@@ -76,6 +76,139 @@ CREATE POLICY "Users can delete their own files"
     AND auth.uid()::text = (storage.foldername(name))[1]
   );
 
+-- ============================================
+-- 4. BLOCKING
+-- ============================================
+CREATE TABLE IF NOT EXISTS public.blocked_users (
+  blocker_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  blocked_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (blocker_id, blocked_id),
+  CHECK (blocker_id != blocked_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked_id ON public.blocked_users(blocked_id);
+
+ALTER TABLE public.blocked_users ENABLE ROW LEVEL SECURITY;
+
+-- A user sees only the blocks they made, never who blocked them.
+DROP POLICY IF EXISTS "Users can view their own blocks" ON public.blocked_users;
+CREATE POLICY "Users can view their own blocks"
+  ON public.blocked_users FOR SELECT
+  USING (auth.uid() = blocker_id);
+
+DROP POLICY IF EXISTS "Users can block others" ON public.blocked_users;
+CREATE POLICY "Users can block others"
+  ON public.blocked_users FOR INSERT
+  WITH CHECK (auth.uid() = blocker_id);
+
+DROP POLICY IF EXISTS "Users can unblock" ON public.blocked_users;
+CREATE POLICY "Users can unblock"
+  ON public.blocked_users FOR DELETE
+  USING (auth.uid() = blocker_id);
+
+CREATE OR REPLACE FUNCTION public.is_blocked_between(user_a UUID, user_b UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.blocked_users
+    WHERE (blocker_id = user_a AND blocked_id = user_b)
+       OR (blocker_id = user_b AND blocked_id = user_a)
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.conversation_has_block(conv_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.conversation_members m1
+    JOIN public.conversation_members m2 ON m2.conversation_id = m1.conversation_id
+    JOIN public.blocked_users b ON b.blocker_id = m1.user_id AND b.blocked_id = m2.user_id
+    WHERE m1.conversation_id = conv_id
+  );
+$$;
+
+-- Blocking ends the friendship and clears requests in both directions.
+CREATE OR REPLACE FUNCTION public.handle_user_blocked()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  DELETE FROM public.friendships
+  WHERE (user_id = NEW.blocker_id AND friend_id = NEW.blocked_id)
+     OR (user_id = NEW.blocked_id AND friend_id = NEW.blocker_id);
+
+  DELETE FROM public.friend_requests
+  WHERE (sender_id = NEW.blocker_id AND receiver_id = NEW.blocked_id)
+     OR (sender_id = NEW.blocked_id AND receiver_id = NEW.blocker_id);
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_user_blocked ON public.blocked_users;
+CREATE TRIGGER on_user_blocked
+  AFTER INSERT ON public.blocked_users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_user_blocked();
+
+-- No direct messages while either side has blocked the other.
+DROP POLICY IF EXISTS "Users can send messages in their conversations" ON public.messages;
+CREATE POLICY "Users can send messages in their conversations"
+  ON public.messages FOR INSERT
+  WITH CHECK (
+    auth.uid() = sender_id
+    AND public.is_conversation_member(conversation_id)
+    AND NOT public.conversation_has_block(conversation_id)
+  );
+
+-- No friend requests either.
+DROP POLICY IF EXISTS "Users can send friend requests" ON public.friend_requests;
+CREATE POLICY "Users can send friend requests"
+  ON public.friend_requests FOR INSERT
+  WITH CHECK (
+    auth.uid() = sender_id
+    AND NOT public.is_blocked_between(sender_id, receiver_id)
+  );
+
+-- ============================================
+-- 5. REPORTING
+-- Reports are reviewed from the Supabase dashboard (Table Editor → reports).
+-- ============================================
+CREATE TABLE IF NOT EXISTS public.reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reporter_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL CHECK (target_type IN ('user', 'post', 'comment', 'message')),
+  target_id UUID NOT NULL,
+  reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (reporter_id, target_type, target_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reports_target ON public.reports(target_type, target_id);
+
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can file reports" ON public.reports;
+CREATE POLICY "Users can file reports"
+  ON public.reports FOR INSERT
+  WITH CHECK (auth.uid() = reporter_id);
+
+DROP POLICY IF EXISTS "Users can view their own reports" ON public.reports;
+CREATE POLICY "Users can view their own reports"
+  ON public.reports FOR SELECT
+  USING (auth.uid() = reporter_id);
+
 COMMIT;
 
 SELECT 'Chatrix privacy, moderation and account deletion applied' AS message;
