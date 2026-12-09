@@ -232,6 +232,87 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.delete_own_account() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_own_account() TO authenticated;
 
+-- ============================================
+-- 7. GROUP LIST ORDER
+-- The app bumped groups.updated_at itself, which only works for admins.
+-- ============================================
+CREATE OR REPLACE FUNCTION public.update_group_on_message()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE public.groups SET updated_at = NOW() WHERE id = NEW.group_id;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_new_group_message ON public.group_messages;
+CREATE TRIGGER on_new_group_message
+  AFTER INSERT ON public.group_messages
+  FOR EACH ROW EXECUTE FUNCTION public.update_group_on_message();
+
+-- ============================================
+-- 8. RE-SENDING FRIEND REQUESTS
+-- friend_requests has UNIQUE(sender_id, receiver_id), so an old accepted row
+-- blocked any new request after an unfriend.
+-- ============================================
+CREATE OR REPLACE FUNCTION public.handle_friendship_removed()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  DELETE FROM public.friend_requests
+  WHERE (sender_id = OLD.user_id AND receiver_id = OLD.friend_id)
+     OR (sender_id = OLD.friend_id AND receiver_id = OLD.user_id);
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_friendship_removed ON public.friendships;
+CREATE TRIGGER on_friendship_removed
+  AFTER DELETE ON public.friendships
+  FOR EACH ROW EXECUTE FUNCTION public.handle_friendship_removed();
+
+-- Clear requests left over from earlier unfriends and rejections.
+DELETE FROM public.friend_requests fr
+WHERE fr.status = 'rejected'
+   OR (
+     fr.status = 'accepted'
+     AND NOT EXISTS (
+       SELECT 1 FROM public.friendships f
+       WHERE f.user_id = fr.sender_id AND f.friend_id = fr.receiver_id
+     )
+   );
+
+-- ============================================
+-- 9. PUSH NOTIFICATIONS
+-- The app inserts a notification and passes its id to the send-notification
+-- function. Reading the id back requires the creator to see their own row.
+-- ============================================
+DROP POLICY IF EXISTS "Users can view their own notifications" ON public.notifications;
+CREATE POLICY "Users can view their own notifications"
+  ON public.notifications FOR SELECT
+  USING (auth.uid() = user_id OR auth.uid() = actor_id);
+
+-- ============================================
+-- 10. UNUSED TABLE
+-- ============================================
+DO $$
+BEGIN
+  IF to_regclass('public.uploaded_files') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM public.uploaded_files) THEN
+      DROP TABLE public.uploaded_files;
+    ELSE
+      RAISE NOTICE 'uploaded_files has rows; left in place';
+    END IF;
+  END IF;
+END;
+$$;
+
 COMMIT;
 
 SELECT 'Chatrix privacy, moderation and account deletion applied' AS message;
