@@ -11,6 +11,26 @@ import { Bold, SemiBold, Regular } from '@fonts';
 import { wp, hp, formatTime, formatDuration, formatFileSize } from '@utils/utilities';
 import { decodeSharedPost, decodeReply } from '@utils/messageContent';
 import { Avatar } from '@components/common';
+import { resolveMessageFileUrl } from '@library/storage';
+
+// Chat files are private: resolve the stored URL into a signed one before showing it.
+function useMessageFileUrl(fileUrl) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let active = true;
+    setUrl(null);
+    if (!fileUrl) return undefined;
+    resolveMessageFileUrl(fileUrl)
+      .then((resolved) => {
+        if (active) setUrl(resolved);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fileUrl]);
+  return url;
+}
 
 function VoicePlayer({ uri, duration, isMe }) {
   const soundRef = useRef(null);
@@ -39,7 +59,8 @@ function VoicePlayer({ uri, duration, isMe }) {
       if (!soundRef.current) {
         setLoading(true);
         await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
-        const { sound } = await Audio.Sound.createAsync({ uri }, { shouldPlay: true }, onStatus);
+        const playable = await resolveMessageFileUrl(uri);
+        const { sound } = await Audio.Sound.createAsync({ uri: playable }, { shouldPlay: true }, onStatus);
         soundRef.current = sound;
         setLoading(false);
         setIsPlaying(true);
@@ -91,6 +112,7 @@ function VoicePlayer({ uri, duration, isMe }) {
 
 function MessageBubble({ message, isMe, showAvatar, showSenderName, onLongPress }) {
   const navigation = useNavigation();
+  const imageUrl = useMessageFileUrl(message.message_type === 'image' && !message.is_deleted ? message.file_url : null);
 
   if (message.is_deleted) {
     return (
@@ -109,8 +131,14 @@ function MessageBubble({ message, isMe, showAvatar, showSenderName, onLongPress 
   const openFile = async () => {
     if (!message.file_url) return;
     try {
-      const can = await Linking.canOpenURL(message.file_url);
-      if (can) await Linking.openURL(message.file_url);
+      const url = await resolveMessageFileUrl(message.file_url);
+      // Only ever hand ordinary web links to the system; a message could carry any URL scheme.
+      if (!url || !/^https:\/\//i.test(url)) {
+        showMessage({ message: 'This file link is not valid', type: 'warning' });
+        return;
+      }
+      const can = await Linking.canOpenURL(url);
+      if (can) await Linking.openURL(url);
       else showMessage({ message: 'No app available to open this file', type: 'warning' });
     } catch {
       showMessage({ message: 'Could not open this file', type: 'danger' });
@@ -118,7 +146,7 @@ function MessageBubble({ message, isMe, showAvatar, showSenderName, onLongPress 
   };
 
   const openImage = () => {
-    if (message.file_url) navigation.navigate('ImageViewer', { uri: message.file_url });
+    if (imageUrl) navigation.navigate('ImageViewer', { uri: imageUrl });
   };
 
   const shared = message.message_type === 'text' ? decodeSharedPost(message.content) : null;
@@ -167,7 +195,7 @@ function MessageBubble({ message, isMe, showAvatar, showSenderName, onLongPress 
         return (
           <TouchableOpacity activeOpacity={0.9} onPress={openImage}>
             <Image
-              source={{ uri: message.file_url || undefined }}
+              source={{ uri: imageUrl || undefined }}
               style={styles.imageContent}
               contentFit="cover"
               cachePolicy="memory-disk"
