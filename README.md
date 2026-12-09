@@ -129,9 +129,47 @@ Find the Supabase values in **Supabase → Project Settings → API**. Never com
 ## 🗄 Supabase Setup
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **Authentication → Providers** → enable **Email**; add `chatrix://reset-password` to the allowed redirect URLs.
-3. Run the migrations in `supabase/migrations/` in order (`001` → `007`) in the SQL Editor or with `supabase db push`, then optionally `seed.sql`.
-4. Create **public** storage buckets: `avatars`, `covers`, `posts`, `messages`, `groups`.
+2. **Authentication → Providers** → enable **Email**.
+3. **Authentication → URL Configuration → Redirect URLs** → add `chatrix://**` (builds) and `exp://**` (Expo Go). Without these the password-reset email falls back to the Site URL.
+4. Run the migrations in `supabase/migrations/` in order (`001` → `009`) in the SQL Editor. They create the tables, policies, functions and the five storage buckets (`avatars`, `covers`, `posts`, `messages`, `groups`). The project is not set up for the Supabase CLI (no `config.toml`), so nothing records which migrations have run; keep track yourself.
+5. For push notifications, see the next section.
+
+### Push notifications
+
+The app asks for a push token after sign-in and asks the `send-notification` function to deliver each new notification. Three things must be in place, otherwise push is silently off:
+
+1. Set `EXPO_PUBLIC_PROJECT_ID` in `.env` to your EAS project id.
+2. Deploy the function: `supabase functions deploy send-notification`.
+3. Use a real device with a development or production build. Simulators and Expo Go do not receive remote pushes.
+
+---
+
+## 🔐 Security Model
+
+- **Row-level security** is enabled on every table. Users can read public profiles, posts, likes and comments, and only their own conversations, groups, friendships, requests and notifications.
+- **Memberships** — conversations are created only through the `get_or_create_conversation()` function; group members can be added only by the group's admins or creator.
+- **Friendships** are created only by a trigger when the receiver accepts a request.
+- **Column-level update grants** limit what can change on a row a user owns: message text and deleted flag, read markers, request status, notification read state.
+- **Push tokens** live in `push_tokens`, readable only by their owner.
+- **Storage** — users write only under their own folder; group images only by that group's admins or creator. Image buckets accept image types only.
+- **Chat attachments are private** — the `messages` bucket is not public; only the uploader and members of that chat can read a file, and the app loads them through one-hour signed URLs.
+- **Blocking** is enforced in the database: no direct messages or friend requests between two users while either has blocked the other.
+- **Session tokens** are kept in the device keychain/keystore (`expo-secure-store`), not plain AsyncStorage.
+- **Password-reset links** are only accepted on the device that requested the reset, within one hour.
+- **Account deletion** runs through `delete_own_account()`, which can only delete the caller's own account.
+- **Secrets** — the app ships only the Supabase URL and anon key. `.env` is gitignored.
+
+---
+
+## ⚠️ Known Gaps
+
+- **Outdated dependencies** — still on Expo SDK 52; `yarn audit` reports several hundred advisories, mostly in build tooling. Upgrading is a project of its own.
+- **Legal text is a draft** — `src/config/legal.ts` describes what the app does today but has not been reviewed, and `SUPPORT_EMAIL` is empty.
+- **Reports have no admin screen** — they land in the `reports` table and are reviewed from the Supabase dashboard.
+- **Blocking does not hide group messages** from a blocked user who is in the same group.
+- **Push notifications are untested** — the code path exists but has never run end to end (see Push notifications).
+- **Type-checking is off** (`noCheck`), tests cover only the message helpers, and there is no crash reporting service.
+- **`profiles.is_private`** is honoured by the policies, but no screen can set it.
 
 ---
 
