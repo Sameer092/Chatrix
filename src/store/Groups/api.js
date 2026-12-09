@@ -134,7 +134,6 @@ export async function sendGroupMessage({ groupId, senderId, content, messageType
     .select(SENDER_SELECT)
     .single();
   if (error) throw error;
-  await supabase.from('groups').update({ updated_at: new Date().toISOString() }).eq('id', groupId);
   return data;
 }
 
